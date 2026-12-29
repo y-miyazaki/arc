@@ -107,7 +107,8 @@ func (c *EFSCollector) Collect(ctx context.Context, region string) ([]Resource, 
 			for mtPaginator.HasMorePages() {
 				mtPage, mtErr := mtPaginator.NextPage(ctx)
 				if mtErr != nil {
-					continue
+					// A failed NextPage does not advance, so retrying would loop forever
+					break
 				}
 				for j := range mtPage.MountTargets {
 					mt := &mtPage.MountTargets[j]
@@ -145,7 +146,8 @@ func (c *EFSCollector) Collect(ctx context.Context, region string) ([]Resource, 
 			for apPaginator.HasMorePages() {
 				apPage, apErr := apPaginator.NextPage(ctx)
 				if apErr != nil {
-					continue
+					// A failed NextPage does not advance, so retrying would loop forever
+					break
 				}
 				for j := range apPage.AccessPoints {
 					ap := &apPage.AccessPoints[j]

@@ -95,8 +95,8 @@ func (c *Route53Collector) Collect(ctx context.Context, region string) ([]Resour
 			for recordPaginator.HasMorePages() {
 				recordPage, err = recordPaginator.NextPage(ctx)
 				if err != nil {
-					// Log error but continue with other zones to maximize data collection
-					continue
+					// Keep the zones collected so far; a failed NextPage does not advance, so retrying would loop forever
+					break
 				}
 
 				for i := range recordPage.ResourceRecordSets {

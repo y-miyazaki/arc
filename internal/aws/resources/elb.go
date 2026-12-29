@@ -198,7 +198,8 @@ func (c *ELBCollector) Collect(ctx context.Context, region string) ([]Resource, 
 			for tgPaginator.HasMorePages() {
 				tgPage, err = tgPaginator.NextPage(ctx)
 				if err != nil {
-					continue
+					// A failed NextPage does not advance, so retrying would loop forever
+					break
 				}
 				for k := range tgPage.TargetGroups {
 					tg := &tgPage.TargetGroups[k]
@@ -228,7 +229,8 @@ func (c *ELBCollector) Collect(ctx context.Context, region string) ([]Resource, 
 			for lsPaginator.HasMorePages() {
 				lsPage, err = lsPaginator.NextPage(ctx)
 				if err != nil {
-					continue
+					// A failed NextPage does not advance, so retrying would loop forever
+					break
 				}
 				for k := range lsPage.Listeners {
 					ls := &lsPage.Listeners[k]

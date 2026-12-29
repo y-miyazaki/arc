@@ -1,6 +1,11 @@
 package resources
 
 import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -116,4 +121,39 @@ func TestRoute53Collector_GetColumns(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestRoute53Collector_Collect_RecordSetErrorStops(t *testing.T) {
+	t.Parallel()
+
+	var recordCalls atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/xml")
+		if !strings.HasSuffix(strings.TrimSuffix(r.URL.Path, "/"), "/rrset") {
+			_, _ = w.Write([]byte(`<ListHostedZonesResponse><HostedZones><HostedZone><Id>/hostedzone/Z1</Id><Name>example.com.</Name><CallerReference>ref</CallerReference></HostedZone></HostedZones><IsTruncated>false</IsTruncated><MaxItems>100</MaxItems></ListHostedZonesResponse>`))
+			return
+		}
+		// Only the first call fails, so a retrying loop ends and shows up in the call count
+		if recordCalls.Add(1) == 1 {
+			w.WriteHeader(http.StatusForbidden)
+			_, _ = w.Write([]byte(`<ErrorResponse><Error><Code>AccessDenied</Code></Error></ErrorResponse>`))
+			return
+		}
+		_, _ = w.Write([]byte(`<ListResourceRecordSetsResponse><ResourceRecordSets></ResourceRecordSets><IsTruncated>false</IsTruncated><MaxItems>100</MaxItems></ListResourceRecordSetsResponse>`))
+	}))
+	defer server.Close()
+
+	collector := &Route53Collector{client: route53.New(route53.Options{
+		Region:           "us-east-1",
+		Credentials:      aws.AnonymousCredentials{},
+		HTTPClient:       server.Client(),
+		BaseEndpoint:     aws.String(server.URL),
+		RetryMaxAttempts: 1,
+	})}
+
+	resources, err := collector.Collect(context.Background(), "us-east-1")
+
+	require.NoError(t, err)
+	assert.Len(t, resources, 1)
+	assert.Equal(t, int32(1), recordCalls.Load())
 }
