@@ -213,16 +213,16 @@ SES はメール送信・受信に関わる各種設定を収集します。実�
 
 #### 使用する主なAPI（SESv2を優先）
 
-- `sesv2:ListEmailIdentities`, `sesv2:GetEmailIdentity`
-- `sesv2:ListConfigurationSets`, `sesv2:GetConfigurationSet`
-- `sesv2:GetConfigurationSetEventDestinations`
+- `ses:ListEmailIdentities`, `ses:GetEmailIdentity`
+- `ses:ListConfigurationSets`, `ses:GetConfigurationSet`
+- `ses:GetConfigurationSetEventDestinations`
 
 #### IAM 権限（例）
 
 ```json
 {
   "Effect": "Allow",
-  "Action": ["sesv2:ListEmailIdentities", "sesv2:GetEmailIdentity", "sesv2:ListConfigurationSets", "sesv2:GetConfigurationSet", "sesv2:GetConfigurationSetEventDestinations"],
+  "Action": ["ses:ListEmailIdentities", "ses:GetEmailIdentity", "ses:ListConfigurationSets", "ses:GetConfigurationSet", "ses:GetConfigurationSetEventDestinations"],
   "Resource": "*"
 }
 ```
