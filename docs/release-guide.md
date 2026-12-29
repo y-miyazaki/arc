@@ -28,14 +28,11 @@ Before creating a release:
 
 #### Via GitHub UI
 
-1. Go to **Actions** → **cd-release**
+1. Go to **Actions** → **on-cd-wd-go-releaser**
 2. Click **Run workflow**
 3. Fill in the parameters:
    - **version**: Semantic version (e.g., `v1.0.0`, `v1.1.0-beta.1`)
-   - **draft**: Create as draft for review (recommended)
-   - **prerelease**: Mark as prerelease for beta/RC versions
    - **create_tag**: Auto-create git tag if it doesn't exist
-   - **environment**: Target environment (default: `prd`)
 4. Click **Run workflow**
 
 #### Version Format
@@ -69,21 +66,12 @@ After the workflow completes:
 3. Download and test binaries for your platform
 4. Verify checksums match
 
-### 5. Publish Release
-
-If created as draft:
-
-1. Edit the release
-2. Review the auto-generated changelog
-3. Add any additional release notes
-4. Click **Publish release**
-
 ## Release Artifacts
 
 Each release includes:
 
 - **Binaries**: Pre-compiled for all supported platforms
-- **Archives**: `.tar.gz` (Linux/macOS), `.zip` (Windows)
+- **Archives**: `.tar.gz` (all platforms)
 - **Checksums**: SHA256 checksums file
 - **Source code**: Automatic GitHub archive
 
@@ -107,7 +95,7 @@ If needed, you can create releases manually:
 
 ```bash
 # Install tools
-aqua install
+mise install
 
 # Create and push tag
 git tag -a v1.0.0 -m "Release v1.0.0"

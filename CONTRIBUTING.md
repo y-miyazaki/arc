@@ -119,7 +119,7 @@ export AWS_PROFILE=your-test-profile
 export AWS_DEFAULT_REGION=ap-northeast-1
 
 # Run the tool
-go run cmd/arc/main.go -c ec2,s3 -v
+go run cmd/arc/main.go -c ec2,s3_bucket --verbose
 ```
 
 ## Code Style
@@ -214,7 +214,7 @@ See [docs/02_implementation_guide.md](docs/02_implementation_guide.md) for detai
 1. Create a new file in `internal/aws/resources/` (e.g., `servicename.go`)
 2. Implement the collector interface
 3. Add tests in `servicename_test.go`
-4. Register the collector in the main collection logic
+4. Register it in `InitializeCollectors` (`internal/aws/resources/registry.go`)
 5. Update documentation
 
 Example structure:
@@ -238,17 +238,17 @@ func (*ServiceNameCollector) ShouldSort() bool {
 // GetColumns returns the CSV columns for the collector.
 func (*ServiceNameCollector) GetColumns() []Column {
     return []Column{
-        {Name: "Category", Sort: false},
-        {Name: "SubCategory", Sort: false},
-        {Name: "SubSubCategory", Sort: false},
-        {Name: "Name", Sort: true},
-        {Name: "Region", Sort: false},
+        {Header: "Category", Value: func(r Resource) string { return r.Category }},
+        {Header: "SubCategory1", Value: func(r Resource) string { return r.SubCategory1 }},
+        {Header: "SubCategory2", Value: func(r Resource) string { return r.SubCategory2 }},
+        {Header: "Name", Value: func(r Resource) string { return r.Name }},
+        {Header: "Region", Value: func(r Resource) string { return r.Region }},
         // Add service-specific columns here
     }
 }
 
 // Collect retrieves all ServiceName resources.
-func (c *ServiceNameCollector) Collect(ctx context.Context, cfg *aws.Config, region string) ([]Resource, error) {
+func (c *ServiceNameCollector) Collect(ctx context.Context, region string) ([]Resource, error) {
     // Implementation
     return []Resource{}, nil
 }
@@ -285,14 +285,11 @@ ARC uses [GoReleaser](https://goreleaser.com/) with GitHub Actions for automated
    - Review and update CHANGELOG
 
 2. **Trigger the release workflow**
-   - Go to GitHub Actions → "cd-wd-go-releaser" workflow
+   - Go to GitHub Actions → "on-cd-wd-go-releaser" workflow
    - Click "Run workflow"
    - Fill in the parameters:
      - **version**: Release version (e.g., `v1.0.0`, `v1.1.0-beta.1`)
-     - **draft**: Create as draft (recommended for review)
-     - **prerelease**: Mark as prerelease (for beta/rc versions)
      - **create_tag**: Automatically create git tag (default: true)
-     - **environment**: Target environment (default: prd)
 
 3. **Verify the release**
    - Check the workflow execution logs
@@ -314,8 +311,8 @@ ARC uses [GoReleaser](https://goreleaser.com/) with GitHub Actions for automated
 If you prefer manual releases:
 
 ```bash
-# Install aqua tools (including goreleaser)
-aqua i -l
+# Install tools (including goreleaser)
+mise install
 
 # Test release locally (creates snapshot)
 goreleaser release --snapshot --clean

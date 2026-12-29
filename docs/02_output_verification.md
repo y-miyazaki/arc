@@ -46,7 +46,7 @@
 - IAM
 - CloudFront
 - Route53
-- WAF
+- WAF (CloudFront scope only)
 
 ```go
 if region != "us-east-1" {

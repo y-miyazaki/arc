@@ -29,14 +29,8 @@
 │   │       ├── ec2.go       # EC2コレクター
 │   │       ├── stepfunctions.go # Step Functionsコレクター
 │   │       └── ...          # その他コレクター
-│   ├── config
-│   │   └── config.go        # 設定構造体とパース
-│   ├── exporter
-│   │   └── csv.go           # CSVエクスポートロジック
-│   ├── validation
-│   │   └── precheck.go      # 実行前検証（AWS認証、依存関係）
-│   └── logger
-│       └── logger.go        # ロガー設定
+│   └── exporter
+│       └── csv.go           # CSVエクスポートロジック
 ├── go.mod
 └── go.sum
 ```
@@ -45,13 +39,12 @@
 
 - **internal/aws/resources**: リソース収集ロジックのみを含む。各ファイルは特定のAWSリソースタイプの`Collector`インターフェースを実装
 - **internal/aws/helpers**: ヘルパー関数とユーティリティ（時刻フォーマット、ARNパース、リソース名解決など）
-- **internal/validation**: 実行前検証関数（AWS認証検証、依存関係チェック）
 
 ## 技術スタック
 
 ### CLIフレームワーク
 
-`github.com/urfave/cli/v2`を使用してコマンドライン引数とフラグを解析
+`github.com/urfave/cli/v3`を使用してコマンドライン引数とフラグを解析
 
 ### AWS SDK
 
@@ -74,12 +67,16 @@ AWS SDK for Go v2 (`github.com/aws/aws-sdk-go-v2`) を使用
 ```go
 type Collector interface {
     Name() string
-    Collect(ctx context.Context, cfg aws.Config, region string) ([]Resource, error)
+    Collect(ctx context.Context, region string) ([]Resource, error)
+    GetColumns() []Column
+    ShouldSort() bool
 }
 
 type Resource struct {
     Category        string
-    SubCategory     string
+    SubCategory1    string
+    SubCategory2    string
+    SubCategory3    string
     Name            string
     Region          string
     // ... その他共通フィールド
@@ -94,9 +91,9 @@ type Resource struct {
 **拡張性設計**:
 
 - `internal/aws/resources/registry.go`にグローバルレジストリ（map）が存在
-- 各リソースファイル（例: `acm.go`）は`init()`関数でコレクターインスタンスをレジストリに登録
+- コレクターは`registry.go`の`InitializeCollectors`で登録する
 - メインアプリケーションはレジストリを反復処理して全コレクターを実行
-- **結果**: 新しいリソース追加時は`internal/aws/resources/`に新規ファイルを作成するだけ。`main.go`等の修正不要
+- **結果**: 新しいリソース追加時は`internal/aws/resources/`に新規ファイルを作成し、`registry.go`にエントリを追加する
 
 ### 並行処理
 
@@ -121,8 +118,8 @@ CSVヘッダー名はcamelCaseを使用（アンダースコア不可）
 CSVヘッダーカラムの優先順位:
 
 1. Category
-2. SubCategory
-3. SubSubCategory
+2. SubCategory1
+3. SubCategory2
 4. Name
 5. Region
 6. ARN
@@ -146,13 +143,13 @@ CSVフィールド値はnull/空値処理のルールに従う:
 
 コレクターのテスト・開発時は、テストファイルを常に`tmp/`ディレクトリに出力
 
-例: `./arc -c ecs -o tmp/ecs-test.csv`
+例: `./arc -c ecs -D tmp/ecs-test`
 
 `tmp/`と`output/`ディレクトリは`.gitignore`に含まれている
 
 #### 行順序
 
-親子関係のあるリソース（VPC → Subnet）の出力行は`SubCategory`と`SubSubCategory`でネストして順序付け。元の`aws_get_resources.sh`の動作に一致
+親子関係のあるリソース（VPC → Subnet）の出力行は`SubCategory1`と`SubCategory2`でネストして順序付け。元の`aws_get_resources.sh`の動作に一致
 
 ## 設定マッピング
 

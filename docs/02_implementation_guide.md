@@ -147,10 +147,10 @@ func (c *ACMCollector) Collect(ctx context.Context, region string) ([]Resource, 
 
 ```go
 // 1. AWSクライアント設定読み込み
-cfg, err := awsClient.GetAWSConfig(ctx, awsprofile, region)
+cfg, err := aws.NewConfig(ctx, region, profile)
 
 // 2. リージョンリスト取得
-regionsToCheck := getRegionsToCheck(ctx, cfg, regions)
+regionsToCheck := initializeRegions(userRegions)
 
 // 3. 全コレクターを明示的に初期化（リフレクションベース）
 // InitializeCollectorsは内部でNameResolverを作成し、全コレクターに注入します
@@ -201,7 +201,7 @@ func InitializeCollectors(cfg *aws.Config, regions []string) error {
 #### グローバルサービスの扱い
 
 - **US East 1専用サービス** (例: IAM, CloudFront, Route53):
-  - `us-east-1`がリージョンリストに含まれない場合、空のクライアントマップを返す
+  - `us-east-1`は常にリージョンリストに追加される
   - `Collect`で該当リージョンがない場合は空リストを返す（エラーではない）
 
 #### S3の特殊ケース

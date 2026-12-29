@@ -79,8 +79,8 @@ VERSION=v1.0.17 && curl -L https://github.com/y-miyazaki/arc/releases/download/$
 
 Notes:
 
-- The release typically ships a `arc-${VERSION}-checksums.txt` file; prefer verifying the checksum before installing.
-- For Windows, download the `.zip` asset from the Releases page and extract the `arc.exe` binary.
+- The release typically ships a `checksums.txt` file; prefer verifying the checksum before installing.
+- For Windows, download the `.tar.gz` asset from the Releases page and extract the `arc.exe` binary.
 - We recommend using the release tarballs for production/distribution. `go install` is convenient for development but will produce a full-featured build from source.
 
 ### Verify Installation
@@ -171,14 +171,14 @@ arc --profile production
 arc -D /path/to/output
 
 # Enable verbose logging
-arc -v
+arc --verbose
 ```
 
 ### Command-Line Options
 
 ```
 OPTIONS:
-   --verbose, -v              Enable verbose output
+   --verbose                  Enable verbose output
    --region, -r value         AWS region(s) to use (comma-separated) (default: "ap-northeast-1") [$AWS_DEFAULT_REGION]
    --profile value            AWS profile to use [$AWS_PROFILE]
    --output-dir, -D value     Base output directory (default: "./output")
@@ -187,49 +187,50 @@ OPTIONS:
    --concurrency, -C value    Maximum number of concurrent AWS API requests (default: 5)
   --timeout value            Maximum total execution time (for example: 5m, 30m, 1h). Set 0 to disable (default: 30m0s)
    --help, -h                 show help
+   --version, -v              print the version
 ```
 
 ## Supported AWS Services
 
-| Service           | Category Name       | Description                                                      |
-| ----------------- | ------------------- | ---------------------------------------------------------------- |
-| ACM               | `acm`               | Certificate Manager                                              |
-| API Gateway       | `apigateway`        | REST and HTTP APIs                                               |
-| Batch             | `batch`             | Batch computing                                                  |
-| CloudFormation    | `cloudformation`    | Infrastructure as Code stacks                                    |
-| CloudFront        | `cloudfront`        | Content Delivery Network                                         |
-| CloudWatch Alarms | `cloudwatch_alarms` | Monitoring alarms                                                |
-| CloudWatch Logs   | `cloudwatch_logs`   | Log groups and streams                                           |
-| Cognito Identity  | `cognito_identity`  | Identity                                                         |
-| Cognito User Pool | `cognito_user_pool` | User pool                                                        |
-| DynamoDB          | `dynamodb`          | NoSQL database tables                                            |
-| EC2               | `ec2`               | Virtual machines and related resources                           |
-| ECR               | `ecr`               | Container registry                                               |
-| ECS               | `ecs`               | Container orchestration                                          |
-| EFS               | `efs`               | Elastic File System                                              |
-| ElastiCache       | `elasticache`       | In-memory cache                                                  |
-| ELB               | `elb`               | Load balancers (ALB, NLB, CLB)                                   |
-| EventBridge       | `eventbridge`       | Event buses and rules                                            |
-| Glue              | `glue`              | Data integration jobs, crawlers, and databases                   |
-| IAM Policy        | `iam_policy`        | Customer-managed IAM Policies                                    |
-| IAM Role          | `iam_role`          | IAM Roles with attached policies and last used info              |
-| IAM User/Group    | `iam_user_group`    | IAM Users and Groups                                             |
-| Kinesis           | `kinesis`           | Data streams                                                     |
-| KMS               | `kms`               | Key Management Service                                           |
-| Lambda            | `lambda`            | Serverless functions                                             |
-| QuickSight        | `quicksight`        | BI dashboards, analyses, and data sets                           |
-| RDS               | `rds`               | Relational databases                                             |
-| Redshift          | `redshift`          | Data warehouse                                                   |
-| Route 53          | `route53`           | Hosted zones and DNS records                                     |
-| S3 Bucket         | `s3_bucket`         | Object storage                                                   |
-| Secrets Manager   | `secretsmanager`    | Secrets storage                                                  |
-| SNS               | `sns`               | Simple Notification Service                                      |
-| SES               | `ses`               | Simple Email Service (identities, configuration sets, templates) |
-| SQS               | `sqs`               | Simple Queue Service                                             |
-| Step Functions    | `stepfunctions`     | State machines and activities                                    |
-| Transfer Family   | `transferfamily`    | Managed file transfer endpoints and users                        |
-| VPC               | `vpc`               | Virtual Private Cloud and networking                             |
-| WAF               | `waf`               | Web Application Firewall                                         |
+| Service           | Category Name           | Description                                                               |
+| ----------------- | ----------------------- | ------------------------------------------------------------------------- |
+| ACM               | `acm`                   | Certificate Manager                                                       |
+| API Gateway       | `apigateway`            | REST and HTTP APIs                                                        |
+| Batch             | `batch`                 | Batch computing                                                           |
+| CloudFormation    | `cloudformation`        | Infrastructure as Code stacks                                             |
+| CloudFront        | `cloudfront`            | Content Delivery Network                                                  |
+| CloudWatch Alarms | `cloudwatch_alarms`     | Monitoring alarms                                                         |
+| CloudWatch Logs   | `cloudwatch_logs`       | Log groups                                                                |
+| Cognito Identity  | `cognito_identity_pool` | Identity                                                                  |
+| Cognito User Pool | `cognito_user_pool`     | User pool                                                                 |
+| DynamoDB          | `dynamodb`              | NoSQL database tables                                                     |
+| EC2               | `ec2`                   | Virtual machines and related resources                                    |
+| ECR               | `ecr`                   | Container registry                                                        |
+| ECS               | `ecs`                   | Container orchestration                                                   |
+| EFS               | `efs`                   | Elastic File System                                                       |
+| ElastiCache       | `elasticache`           | In-memory cache                                                           |
+| ELB               | `elb`                   | Load balancers (ALB, NLB, CLB)                                            |
+| EventBridge       | `eventbridge`           | Rules and Scheduler schedules                                             |
+| Glue              | `glue`                  | Data integration jobs and databases                                       |
+| IAM Policy        | `iam_policy`            | Customer-managed IAM Policies                                             |
+| IAM Role          | `iam_role`              | IAM Roles with attached policies and last used info                       |
+| IAM User/Group    | `iam_user_group`        | IAM Users and Groups                                                      |
+| Kinesis           | `kinesis`               | Data streams                                                              |
+| KMS               | `kms`                   | Key Management Service                                                    |
+| Lambda            | `lambda`                | Serverless functions                                                      |
+| QuickSight        | `quicksight`            | BI data sources and analyses                                              |
+| RDS               | `rds`                   | Relational databases                                                      |
+| Redshift          | `redshift`              | Data warehouse                                                            |
+| Route 53          | `route53`               | Hosted zones and DNS records                                              |
+| S3 Bucket         | `s3_bucket`             | Object storage                                                            |
+| Secrets Manager   | `secretsmanager`        | Secrets storage                                                           |
+| SNS               | `sns`                   | Simple Notification Service                                               |
+| SES               | `ses`                   | Simple Email Service (identities, configuration sets, event destinations) |
+| SQS               | `sqs`                   | Simple Queue Service                                                      |
+| Step Functions    | `stepfunctions`         | State machines and activities                                             |
+| Transfer Family   | `transferfamily`        | Managed file transfer endpoints and users                                 |
+| VPC               | `vpc`                   | Virtual Private Cloud and networking                                      |
+| WAF               | `waf`                   | Web Application Firewall                                                  |
 
 ## Output Format
 

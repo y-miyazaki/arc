@@ -51,7 +51,7 @@ func TestXXXCollector_GetColumns(t *testing.T) {
 
     // Test 1: Verify column headers
     expectedHeaders := []string{
-        "Category", "SubCategory", "SubSubCategory", "Name", "Region", "ARN",
+        "Category", "SubCategory1", "SubCategory2", "Name", "Region", "ARN",
         // ... other columns
     }
 
@@ -63,8 +63,8 @@ func TestXXXCollector_GetColumns(t *testing.T) {
     // Test 2: Verify Value functions with sample resource
     sampleResource := Resource{
         Category:       "Security",
-        SubCategory:    "XXX",
-        SubSubCategory: "YYY",
+        SubCategory1:   "XXX",
+        SubCategory2:   "YYY",
         Name:           "test-resource",
         Region:         "us-east-1",
         ARN:            "arn:aws:xxx:us-east-1:123456789012:resource/test",
