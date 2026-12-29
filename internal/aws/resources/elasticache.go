@@ -128,7 +128,8 @@ func (c *ElastiCacheCollector) Collect(ctx context.Context, region string) ([]Re
 			for ccPaginator.HasMorePages() {
 				ccPage, ccErr := ccPaginator.NextPage(ctx)
 				if ccErr != nil {
-					continue
+					// A failed NextPage does not advance, so retrying would loop forever
+					break
 				}
 
 				for j := range ccPage.CacheClusters {

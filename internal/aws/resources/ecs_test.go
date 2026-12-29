@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"sync/atomic"
 	"testing"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -422,6 +423,40 @@ func TestECSCollector_collectServices_EmptyServiceArns(t *testing.T) {
 	)
 
 	assert.Empty(t, resources)
+}
+
+func TestECSCollector_collectServices_ListServicesErrorStops(t *testing.T) {
+	var calls atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/x-amz-json-1.1")
+		// Only the first call fails, so a retrying loop ends and shows up in the call count
+		if calls.Add(1) == 1 {
+			w.WriteHeader(http.StatusBadRequest)
+			_, _ = w.Write([]byte(`{"__type":"AccessDeniedException"}`))
+			return
+		}
+		_, _ = w.Write([]byte(`{"serviceArns":[]}`))
+	}))
+	defer server.Close()
+
+	client := ecs.New(ecs.Options{
+		Region:           "us-east-1",
+		Credentials:      aws.AnonymousCredentials{},
+		HTTPClient:       server.Client(),
+		BaseEndpoint:     aws.String(server.URL),
+		RetryMaxAttempts: 1,
+	})
+
+	resources := (&ECSCollector{}).collectServices(
+		context.Background(),
+		client,
+		"us-east-1",
+		"arn:aws:ecs:us-east-1:123456789012:cluster/test",
+		map[string]*ecstypes.TaskDefinition{},
+	)
+
+	assert.Empty(t, resources)
+	assert.Equal(t, int32(1), calls.Load())
 }
 
 func TestECSCollector_collectServices_WithTaskRole(t *testing.T) {

@@ -323,7 +323,8 @@ func (*ECSCollector) collectServices(ctx context.Context, ecsClient *ecs.Client,
 	for servicePaginator.HasMorePages() {
 		svcPage, svcErr := servicePaginator.NextPage(ctx)
 		if svcErr != nil {
-			continue
+			// A failed NextPage does not advance, so retrying would loop forever
+			break
 		}
 		if len(svcPage.ServiceArns) == 0 {
 			continue
