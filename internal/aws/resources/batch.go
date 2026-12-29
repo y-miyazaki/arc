@@ -172,7 +172,7 @@ func (c *BatchCollector) Collect(ctx context.Context, region string) ([]Resource
 
 		// JSON representation
 
-		nameWithRev := fmt.Sprintf("%s:%d", aws.ToString(jd.JobDefinitionName), jd.Revision)
+		nameWithRev := fmt.Sprintf("%s:%d", aws.ToString(jd.JobDefinitionName), aws.ToInt32(jd.Revision))
 		resources = append(resources, NewResource(&ResourceInput{
 			Category:     categoryBatch,
 			SubCategory1: "JobDefinition",
