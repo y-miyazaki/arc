@@ -254,8 +254,8 @@ output/
 Each CSV file contains:
 
 - **Category** - Service category (e.g., ec2, s3_bucket)
-- **SubCategory** - Resource type (e.g., Instance, Bucket)
-- **SubSubCategory** - Additional classification
+- **SubCategory1** - Resource type (e.g., Instance, Bucket)
+- **SubCategory2**, **SubCategory3** - Additional classification (collectors that need it)
 - **Name** - Resource name
 - **Region** - AWS region
 - Service-specific attributes
@@ -357,7 +357,7 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@v4
         with:
-          go-version: "1.26.8"
+          go-version: "1.27.4"
 
       - name: Install arc
         run: go install github.com/y-miyazaki/arc/cmd/arc@latest

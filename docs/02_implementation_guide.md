@@ -257,7 +257,7 @@ type ACMClient interface {
 // Good: NewResource を使用
 resources = append(resources, NewResource(&ResourceInput{
     Category:    "iam",
-    SubCategory: "Role",
+    SubCategory1: "Role",
     Name:        role.RoleName,        // ポインタをそのまま渡せる
     Region:      "Global",             // 文字列リテラルを直接渡す
     ARN:         role.Arn,             // ポインタをそのまま渡せる
@@ -271,7 +271,7 @@ resources = append(resources, NewResource(&ResourceInput{
 // Bad: 古いパターン（使用しないこと）
 resources = append(resources, Resource{
     Category:    "iam",
-    SubCategory: "Role",
+    SubCategory1: "Role",
     Name:        helpers.StringValue(role.RoleName), // 冗長
     Region:      "Global",
     ARN:         helpers.StringValue(role.Arn),      // 冗長
@@ -525,7 +525,7 @@ Cognitoのような階層構造を持つリソースでは、以下のように�
 ```go
 // IdentityPool: 最上位リソース
 NewResource(&ResourceInput{
-    Category:     "cognito_identity",
+    Category:     "cognito_identity_pool",
     SubCategory1: "IdentityPool",  // リソースタイプ
     Name:         identityPoolId,   // 実際のID
     Region:       region,
@@ -694,11 +694,26 @@ import (
     "github.com/aws/aws-sdk-go-v2/service/<service>"
 )
 
-type <Service>Collector struct{}
-
-func init() { //nolint:gochecknoinits
-    Register("<category>", &<Service>Collector{})
+type <Service>Collector struct {
+    clients map[string]*<service>.Client
 }
+
+func New<Service>Collector(cfg *aws.Config, regions []string, nameResolver *helpers.NameResolver) (*<Service>Collector, error) {
+    clients, err := helpers.CreateRegionalClients(cfg, regions,
+        func(cfg *aws.Config, region string) *<service>.Client {
+            return <service>.NewFromConfig(*cfg, func(o *<service>.Options) {
+                o.Region = region
+            })
+        })
+    if err != nil {
+        return nil, fmt.Errorf("failed to create <Service> clients: %w", err)
+    }
+
+    return &<Service>Collector{clients: clients}, nil
+}
+
+// registry.go の登録処理に追加する:
+//   RegisterConstructor("<category>", New<Service>Collector)
 
 func (*<Service>Collector) Name() string {
     return "<category>"
@@ -712,8 +727,8 @@ func (*<Service>Collector) GetColumns() []Column {
     return []Column{
         // 標準カラム
         {Header: "Category", Value: func(r Resource) string { return r.Category }},
-        {Header: "SubCategory", Value: func(r Resource) string { return r.SubCategory }},
-        {Header: "SubSubCategory", Value: func(r Resource) string { return r.SubSubCategory }},
+        {Header: "SubCategory1", Value: func(r Resource) string { return r.SubCategory1 }},
+        {Header: "SubCategory2", Value: func(r Resource) string { return r.SubCategory2 }},
         {Header: "Name", Value: func(r Resource) string { return r.Name }},
         {Header: "Region", Value: func(r Resource) string { return r.Region }},
         {Header: "ARN", Value: func(r Resource) string { return r.ARN }},
@@ -722,10 +737,11 @@ func (*<Service>Collector) GetColumns() []Column {
     }
 }
 
-func (*<Service>Collector) Collect(ctx context.Context, cfg *aws.Config, region string) ([]Resource, error) {
-    svc := <service>.NewFromConfig(*cfg, func(o *<service>.Options) {
-        o.Region = region
-    })
+func (c *<Service>Collector) Collect(ctx context.Context, region string) ([]Resource, error) {
+    svc, ok := c.clients[region]
+    if !ok {
+        return nil, fmt.Errorf("%w: %s", ErrNoClientForRegion, region)
+    }
 
     var resources []Resource
 

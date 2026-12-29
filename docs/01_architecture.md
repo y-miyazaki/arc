@@ -30,7 +30,8 @@
 │   │       ├── stepfunctions.go # Step Functionsコレクター
 │   │       └── ...          # その他コレクター
 │   └── exporter
-│       └── csv.go           # CSVエクスポートロジック
+│       ├── csv.go           # CSVエクスポートロジック
+│       └── html.go          # HTMLエクスポートロジック
 ├── go.mod
 └── go.sum
 ```
@@ -196,7 +197,7 @@ CSVフィールド値はnull/空値処理のルールに従う:
 | SNS               | 実装済み        |                                                               |
 | SQS               | 実装済み        |                                                               |
 | TransferFamily    | 実装済み        |                                                               |
-| SES               | `ses`           | Identities, configuration sets, templates, sending statistics |
+| SES               | `ses`           | Identities, configuration sets, event destinations            |
 | StepFunctions     | `stepfunctions` | State MachinesとActivities対応                                |
 | WAF               | 実装済み        | WAFv2（Regional & Global）対応                                |
 
@@ -208,22 +209,20 @@ SES はメール送信・受信に関わる各種設定を収集します。実�
 
 - Email Identities（ドメイン・メールアドレス）
 - Configuration Sets（送信設定）
-- Templates（テンプレート）
-- Sending statistics（送信結果・送信量の要約）
+- Event destinations（Configuration Set のイベント送信先）
 
 #### 使用する主なAPI（SESv2を優先）
 
 - `sesv2:ListEmailIdentities`, `sesv2:GetEmailIdentity`
 - `sesv2:ListConfigurationSets`, `sesv2:GetConfigurationSet`
-- `sesv2:ListEmailTemplates`, `sesv2:GetEmailTemplate`
-- 必要に応じて旧API（SES Classic）の `ses:ListIdentities`, `ses:GetIdentityDkimAttributes` など
+- `sesv2:GetConfigurationSetEventDestinations`
 
 #### IAM 権限（例）
 
 ```json
 {
   "Effect": "Allow",
-  "Action": ["sesv2:ListEmailIdentities", "sesv2:GetEmailIdentity", "sesv2:ListConfigurationSets", "sesv2:GetConfigurationSet", "sesv2:ListEmailTemplates", "sesv2:GetEmailTemplate", "ses:ListIdentities", "ses:GetIdentityDkimAttributes"],
+  "Action": ["sesv2:ListEmailIdentities", "sesv2:GetEmailIdentity", "sesv2:ListConfigurationSets", "sesv2:GetConfigurationSet", "sesv2:GetConfigurationSetEventDestinations"],
   "Resource": "*"
 }
 ```

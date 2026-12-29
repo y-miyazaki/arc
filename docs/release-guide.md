@@ -119,16 +119,13 @@ If the tag already exists:
 
 Common issues:
 
-- **Go version mismatch**: Check `go_version` input matches go.mod
+- **Go version mismatch**: The workflow reads the Go version from go.mod; check the `go` directive there
 - **Dependency errors**: Ensure `go.sum` is up to date
 - **Test failures**: All tests must pass before release
 
 ### Release Not Published
 
-If using draft mode:
-
-- Draft releases are not visible to the public
-- Edit and publish the draft manually
+`.goreleaser.yaml` sets `draft: false`, so releases are published directly. If a release is missing, check the workflow run logs.
 
 ## Security
 
@@ -142,11 +139,7 @@ The workflow uses `secrets.GITHUB_TOKEN`:
 
 ### Signing (Optional)
 
-To enable GPG signing of releases:
-
-1. Add GPG key to secrets
-2. Uncomment the `sign` section in `.goreleaser.yaml`
-3. Update the workflow to pass the GPG fingerprint
+Releases are signed with cosign keyless signing (the `signs` section in `.goreleaser.yaml`): the checksum file gets a `.sigstore.json` bundle. No GPG key is needed.
 
 ## References
 

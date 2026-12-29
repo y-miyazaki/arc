@@ -48,7 +48,7 @@ git remote add upstream https://github.com/y-miyazaki/arc.git
 go mod download
 
 # Install development tools
-go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest
+go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest
 ```
 
 ## Development Workflow
@@ -263,12 +263,9 @@ func (c *ServiceNameCollector) Collect(ctx context.Context, region string) ([]Re
 │   ├── aws/             # AWS client and resource collectors
 │   │   ├── resources/   # Service-specific collectors
 │   │   └── helpers/     # Helper functions
-│   ├── exporter/        # Output formatters (CSV, HTML)
-│   ├── logger/          # Logging utilities
-│   └── validation/      # Input validation
+│   └── exporter/        # Output formatters (CSV, HTML)
 ├── docs/                # Documentation
-├── scripts/             # Build and utility scripts
-└── test/                # Test helpers and fixtures
+└── scripts/             # Build and utility scripts
 ```
 
 ## Release Process
