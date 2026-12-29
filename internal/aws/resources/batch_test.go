@@ -2,6 +2,8 @@ package resources
 
 import (
 	"context"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -92,6 +94,40 @@ func TestBatchCollector_Collect_NoClient(t *testing.T) {
 			assert.ErrorContains(t, err, tt.wantContains)
 		})
 	}
+}
+
+func TestBatchCollector_Collect_JobDefinitionName(t *testing.T) {
+	t.Parallel()
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+
+		switch r.URL.Path {
+		case "/v1/describejobqueues":
+			_, _ = w.Write([]byte(`{"jobQueues":[]}`))
+		case "/v1/describecomputeenvironments":
+			_, _ = w.Write([]byte(`{"computeEnvironments":[]}`))
+		case "/v1/describejobdefinitions":
+			_, _ = w.Write([]byte(`{"jobDefinitions":[{"jobDefinitionName":"test-job","revision":2,"containerProperties":{}},{"jobDefinitionName":"test-job","revision":3,"containerProperties":{}}]}`))
+		default:
+			http.Error(w, "unexpected path: "+r.URL.Path, http.StatusBadRequest)
+		}
+	}))
+	defer server.Close()
+
+	client := batch.NewFromConfig(aws.Config{
+		Region:           "us-east-1",
+		Credentials:      aws.AnonymousCredentials{},
+		HTTPClient:       server.Client(),
+		BaseEndpoint:     aws.String(server.URL),
+		RetryMaxAttempts: 1,
+	})
+	collector := &BatchCollector{clients: map[string]*batch.Client{"us-east-1": client}}
+
+	resources, err := collector.Collect(context.Background(), "us-east-1")
+	require.NoError(t, err)
+	require.Len(t, resources, 1)
+	assert.Equal(t, "test-job:3", resources[0].Name)
 }
 
 func TestBatchCollector_GetColumns(t *testing.T) {
