@@ -52,7 +52,7 @@ func (c *CognitoUserPoolCollector) Collect(ctx context.Context, region string) (
 
 	resources, err := collectUserPools(ctx, region, client)
 	if err != nil {
-		return nil, fmt.Errorf("failed to collect user pools: %w", err)
+		return resources, fmt.Errorf("failed to collect user pools: %w", err)
 	}
 	return resources, nil
 }
@@ -96,6 +96,7 @@ func (*CognitoUserPoolCollector) ShouldSort() bool {
 
 // collectUserPools lists user pools, groups, and users and returns resources.
 func collectUserPools(ctx context.Context, region string, idpSvc *cognitoidentityprovider.Client) ([]Resource, error) {
+	var failures collectFailures
 	var resources []Resource
 	paginator := cognitoidentityprovider.NewListUserPoolsPaginator(idpSvc, &cognitoidentityprovider.ListUserPoolsInput{
 		MaxResults: aws.Int32(maxResults),
@@ -103,7 +104,7 @@ func collectUserPools(ctx context.Context, region string, idpSvc *cognitoidentit
 	for paginator.HasMorePages() {
 		page, err := paginator.NextPage(ctx)
 		if err != nil {
-			return nil, fmt.Errorf("failed to list user pools: %w", err)
+			return resources, failures.with(fmt.Errorf("failed to list user pools: %w", err))
 		}
 
 		for i := range page.UserPools {
@@ -119,7 +120,9 @@ func collectUserPools(ctx context.Context, region string, idpSvc *cognitoidentit
 				lambdaConfig   []string
 				poolARN        *string
 			)
-			if descOut, derr := idpSvc.DescribeUserPool(ctx, &cognitoidentityprovider.DescribeUserPoolInput{UserPoolId: pool.Id}); derr == nil && descOut != nil && descOut.UserPool != nil {
+			descOut, descErr := idpSvc.DescribeUserPool(ctx, &cognitoidentityprovider.DescribeUserPoolInput{UserPoolId: pool.Id})
+			failures.add("DescribeUserPool", descErr)
+			if descErr == nil && descOut != nil && descOut.UserPool != nil {
 				up := descOut.UserPool
 				mfaConfig = fmt.Sprint(up.MfaConfiguration)
 				aliasAttrs = up.AliasAttributes
@@ -163,7 +166,7 @@ func collectUserPools(ctx context.Context, region string, idpSvc *cognitoidentit
 			for groupPaginator.HasMorePages() {
 				gpage, gerr := groupPaginator.NextPage(ctx)
 				if gerr != nil {
-					return nil, fmt.Errorf("failed to list groups for user pool %s: %w", helpers.StringValue(pool.Id), gerr)
+					return resources, failures.with(fmt.Errorf("failed to list groups for user pool %s: %w", helpers.StringValue(pool.Id), gerr))
 				}
 				for j := range gpage.Groups {
 					grp := &gpage.Groups[j]
@@ -178,7 +181,7 @@ func collectUserPools(ctx context.Context, region string, idpSvc *cognitoidentit
 					for usersInGroupPaginator.HasMorePages() {
 						upage, uerr := usersInGroupPaginator.NextPage(ctx)
 						if uerr != nil {
-							return nil, fmt.Errorf("failed to list users in group %s for pool %s: %w", helpers.StringValue(grp.GroupName), helpers.StringValue(pool.Id), uerr)
+							return resources, failures.with(fmt.Errorf("failed to list users in group %s for pool %s: %w", helpers.StringValue(grp.GroupName), helpers.StringValue(pool.Id), uerr))
 						}
 						for k := range upage.Users {
 							u := &upage.Users[k]
@@ -220,7 +223,7 @@ func collectUserPools(ctx context.Context, region string, idpSvc *cognitoidentit
 			for usersPaginator.HasMorePages() {
 				upage, uerr := usersPaginator.NextPage(ctx)
 				if uerr != nil {
-					return nil, fmt.Errorf("failed to list users for pool %s: %w", helpers.StringValue(pool.Id), uerr)
+					return resources, failures.with(fmt.Errorf("failed to list users for pool %s: %w", helpers.StringValue(pool.Id), uerr))
 				}
 				for k := range upage.Users {
 					u := &upage.Users[k]
@@ -259,5 +262,5 @@ func collectUserPools(ctx context.Context, region string, idpSvc *cognitoidentit
 			}
 		}
 	}
-	return resources, nil
+	return resources, failures.err()
 }

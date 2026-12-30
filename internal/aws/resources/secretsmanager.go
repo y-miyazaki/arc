@@ -52,19 +52,20 @@ func (c *SecretsManagerCollector) Collect(ctx context.Context, region string) ([
 		return nil, fmt.Errorf("%w: %s", ErrNoClientForRegion, region)
 	}
 
+	var failures collectFailures
 	var resources []Resource
 
 	// Get all KMS keys to resolve names efficiently
 	kmsMap, err := c.nameResolver.GetAllKMSKeys(ctx, region)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get KMS keys: %w", err)
+		return resources, failures.with(fmt.Errorf("failed to get KMS keys: %w", err))
 	}
 
 	paginator := secretsmanager.NewListSecretsPaginator(svc, &secretsmanager.ListSecretsInput{})
 	for paginator.HasMorePages() {
 		page, pageErr := paginator.NextPage(ctx)
 		if pageErr != nil {
-			return nil, fmt.Errorf("failed to list secrets: %w", pageErr)
+			return resources, failures.with(fmt.Errorf("failed to list secrets: %w", pageErr))
 		}
 
 		for i := range page.SecretList {
@@ -76,6 +77,8 @@ func (c *SecretsManagerCollector) Collect(ctx context.Context, region string) ([
 				getValueOutput, getValueErr := svc.GetSecretValue(ctx, &secretsmanager.GetSecretValueInput{
 					SecretId: secret.ARN,
 				})
+				// Reading secret values is an optional permission: without it the SecretString column stays empty
+				failures.add("GetSecretValue", getValueErr, "AccessDeniedException")
 				if getValueErr == nil && getValueOutput.SecretString != nil { // pragma: allowlist secret
 					// Format as indented JSON if valid, otherwise return raw string
 					secretStringValue = helpers.FormatJSONIndentOrRaw(*getValueOutput.SecretString)
@@ -103,7 +106,7 @@ func (c *SecretsManagerCollector) Collect(ctx context.Context, region string) ([
 		}
 	}
 
-	return resources, nil
+	return resources, failures.err()
 }
 
 // GetColumns returns the CSV columns for the collector.

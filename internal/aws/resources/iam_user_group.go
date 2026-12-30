@@ -54,7 +54,7 @@ func (c *IAMUserGroupCollector) Collect(ctx context.Context, region string) ([]R
 	for userPaginator.HasMorePages() {
 		page, err := userPaginator.NextPage(ctx)
 		if err != nil {
-			return nil, fmt.Errorf("failed to list users: %w", err)
+			return resources, fmt.Errorf("failed to list users: %w", err)
 		}
 		for i := range page.Users {
 			user := &page.Users[i]
@@ -78,7 +78,7 @@ func (c *IAMUserGroupCollector) Collect(ctx context.Context, region string) ([]R
 	for groupPaginator.HasMorePages() {
 		page, err := groupPaginator.NextPage(ctx)
 		if err != nil {
-			return nil, fmt.Errorf("failed to list groups: %w", err)
+			return resources, fmt.Errorf("failed to list groups: %w", err)
 		}
 		for i := range page.Groups {
 			group := &page.Groups[i]
@@ -88,7 +88,7 @@ func (c *IAMUserGroupCollector) Collect(ctx context.Context, region string) ([]R
 				GroupName: group.GroupName,
 			})
 			if groupErr != nil {
-				return nil, fmt.Errorf("failed to get group details for %s: %w", *group.GroupName, groupErr)
+				return resources, fmt.Errorf("failed to get group details for %s: %w", *group.GroupName, groupErr)
 			}
 
 			// Collect attached users
@@ -105,7 +105,7 @@ func (c *IAMUserGroupCollector) Collect(ctx context.Context, region string) ([]R
 			for policyPaginator.HasMorePages() {
 				policyPage, policyErr := policyPaginator.NextPage(ctx)
 				if policyErr != nil {
-					return nil, fmt.Errorf("failed to list attached policies for group %s: %w", *group.GroupName, policyErr)
+					return resources, fmt.Errorf("failed to list attached policies for group %s: %w", *group.GroupName, policyErr)
 				}
 				for _, policy := range policyPage.AttachedPolicies {
 					attachedPolicies = append(attachedPolicies, *policy.PolicyName)

@@ -64,7 +64,7 @@ func (c *RDSCollector) Collect(ctx context.Context, region string) ([]Resource, 
 	// Get KMS keys for name resolution
 	kmsKeys, err := c.nameResolver.GetAllKMSKeys(ctx, region)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get KMS keys: %w", err)
+		return resources, fmt.Errorf("failed to get KMS keys: %w", err)
 	}
 
 	// Track cluster member instances to avoid duplicates
@@ -73,13 +73,13 @@ func (c *RDSCollector) Collect(ctx context.Context, region string) ([]Resource, 
 	// First, collect all clusters
 	clustersOut, err := svc.DescribeDBClusters(ctx, &rds.DescribeDBClustersInput{})
 	if err != nil {
-		return nil, fmt.Errorf("failed to describe db clusters: %w", err)
+		return resources, fmt.Errorf("failed to describe db clusters: %w", err)
 	}
 
 	// Get all instances for later lookup
 	instancesOut, instErr := svc.DescribeDBInstances(ctx, &rds.DescribeDBInstancesInput{})
 	if instErr != nil {
-		return nil, fmt.Errorf("failed to describe db instances: %w", instErr)
+		return resources, fmt.Errorf("failed to describe db instances: %w", instErr)
 	}
 
 	// Build instance map for quick lookup

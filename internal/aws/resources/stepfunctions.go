@@ -54,13 +54,14 @@ func (c *StepFunctionsCollector) Collect(ctx context.Context, region string) ([]
 		return nil, fmt.Errorf("%w: %s", ErrNoClientForRegion, region)
 	}
 
+	var failures collectFailures
 	resources := make([]Resource, 0)
 
 	stateMachinePaginator := sfn.NewListStateMachinesPaginator(svc, &sfn.ListStateMachinesInput{})
 	for stateMachinePaginator.HasMorePages() {
 		page, err := stateMachinePaginator.NextPage(ctx)
 		if err != nil {
-			return nil, fmt.Errorf("failed to list state machines: %w", err)
+			return resources, failures.with(fmt.Errorf("failed to list state machines: %w", err))
 		}
 
 		for i := range page.StateMachines {
@@ -68,6 +69,7 @@ func (c *StepFunctionsCollector) Collect(ctx context.Context, region string) ([]
 			description, descErr := svc.DescribeStateMachine(ctx, &sfn.DescribeStateMachineInput{
 				StateMachineArn: stateMachine.StateMachineArn,
 			})
+			failures.add("DescribeStateMachine", descErr)
 			if descErr != nil {
 				continue
 			}
@@ -102,7 +104,7 @@ func (c *StepFunctionsCollector) Collect(ctx context.Context, region string) ([]
 	for activityPaginator.HasMorePages() {
 		page, err := activityPaginator.NextPage(ctx)
 		if err != nil {
-			return nil, fmt.Errorf("failed to list activities: %w", err)
+			return resources, failures.with(fmt.Errorf("failed to list activities: %w", err))
 		}
 
 		for i := range page.Activities {
@@ -110,6 +112,7 @@ func (c *StepFunctionsCollector) Collect(ctx context.Context, region string) ([]
 			description, descErr := svc.DescribeActivity(ctx, &sfn.DescribeActivityInput{
 				ActivityArn: activity.ActivityArn,
 			})
+			failures.add("DescribeActivity", descErr)
 			if descErr != nil {
 				continue
 			}
@@ -131,7 +134,7 @@ func (c *StepFunctionsCollector) Collect(ctx context.Context, region string) ([]
 		}
 	}
 
-	return resources, nil
+	return resources, failures.err()
 }
 
 // GetColumns returns the CSV columns for the collector.

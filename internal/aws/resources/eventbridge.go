@@ -75,6 +75,7 @@ func (c *EventBridgeCollector) Collect(ctx context.Context, region string) ([]Re
 		return nil, fmt.Errorf("%w: %s (Scheduler)", ErrNoClientForRegion, region)
 	}
 
+	var failures collectFailures
 	var resources []Resource
 
 	// EventBridge Rules
@@ -84,7 +85,7 @@ func (c *EventBridgeCollector) Collect(ctx context.Context, region string) ([]Re
 			NextToken: nextToken,
 		})
 		if err != nil {
-			return nil, fmt.Errorf("failed to list rules: %w", err)
+			return resources, failures.with(fmt.Errorf("failed to list rules: %w", err))
 		}
 
 		for i := range page.Rules {
@@ -95,6 +96,7 @@ func (c *EventBridgeCollector) Collect(ctx context.Context, region string) ([]Re
 			targetsOut, targetErr := ebSvc.ListTargetsByRule(ctx, &eventbridge.ListTargetsByRuleInput{
 				Rule: rule.Name,
 			})
+			failures.add("ListTargetsByRule", targetErr)
 			if targetErr == nil && len(targetsOut.Targets) > 0 {
 				t := targetsOut.Targets[0]
 				roleARN = aws.ToString(t.RoleArn)
@@ -137,6 +139,7 @@ func (c *EventBridgeCollector) Collect(ctx context.Context, region string) ([]Re
 	schPaginator := scheduler.NewListSchedulesPaginator(schSvc, &scheduler.ListSchedulesInput{})
 	for schPaginator.HasMorePages() {
 		page, err := schPaginator.NextPage(ctx)
+		failures.add("ListSchedules", err)
 		if err != nil {
 			break
 		}
@@ -146,8 +149,10 @@ func (c *EventBridgeCollector) Collect(ctx context.Context, region string) ([]Re
 
 			// Get Schedule Details
 			sch, schErr := schSvc.GetSchedule(ctx, &scheduler.GetScheduleInput{
-				Name: schSummary.Name,
+				GroupName: schSummary.GroupName, // without it, only the default group is searched
+				Name:      schSummary.Name,
 			})
+			failures.add("GetSchedule", schErr)
 			if schErr != nil {
 				continue
 			}
@@ -185,7 +190,7 @@ func (c *EventBridgeCollector) Collect(ctx context.Context, region string) ([]Re
 		}
 	}
 
-	return resources, nil //nolint:nilerr
+	return resources, failures.err()
 }
 
 // GetColumns returns the CSV column definitions for EventBridge.

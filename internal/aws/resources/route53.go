@@ -49,6 +49,7 @@ func (c *Route53Collector) Collect(ctx context.Context, region string) ([]Resour
 		return nil, nil
 	}
 
+	var failures collectFailures
 	var resources []Resource
 
 	// List Hosted Zones
@@ -56,7 +57,7 @@ func (c *Route53Collector) Collect(ctx context.Context, region string) ([]Resour
 	for paginator.HasMorePages() {
 		page, err := paginator.NextPage(ctx)
 		if err != nil {
-			return nil, fmt.Errorf("failed to list hosted zones: %w", err)
+			return resources, failures.with(fmt.Errorf("failed to list hosted zones: %w", err))
 		}
 
 		for i := range page.HostedZones {
@@ -94,6 +95,7 @@ func (c *Route53Collector) Collect(ctx context.Context, region string) ([]Resour
 			var recordPage *route53.ListResourceRecordSetsOutput
 			for recordPaginator.HasMorePages() {
 				recordPage, err = recordPaginator.NextPage(ctx)
+				failures.add("ListResourceRecordSets", err)
 				if err != nil {
 					// Keep the zones collected so far; a failed NextPage does not advance, so retrying would loop forever
 					break
@@ -133,7 +135,7 @@ func (c *Route53Collector) Collect(ctx context.Context, region string) ([]Resour
 		}
 	}
 
-	return resources, nil
+	return resources, failures.err()
 }
 
 // GetColumns returns the CSV columns for the collector.

@@ -59,12 +59,13 @@ func (c *S3BucketCollector) Collect(ctx context.Context, region string) ([]Resou
 		return nil, nil
 	}
 
+	var failures collectFailures
 	var resources []Resource
 
 	// List all buckets.
 	listBucketsOut, err := c.client.ListBuckets(ctx, &s3.ListBucketsInput{})
 	if err != nil {
-		return nil, fmt.Errorf("failed to list buckets: %w", err)
+		return resources, failures.with(fmt.Errorf("failed to list buckets: %w", err))
 	}
 
 	// Cache for region-specific clients.
@@ -92,6 +93,7 @@ func (c *S3BucketCollector) Collect(ctx context.Context, region string) ([]Resou
 		locationOut, locErr := c.client.GetBucketLocation(ctx, &s3.GetBucketLocationInput{
 			Bucket: bucket.Name,
 		})
+		failures.add("GetBucketLocation", locErr)
 		if locErr == nil && locationOut.LocationConstraint != "" {
 			bucketRegion = string(locationOut.LocationConstraint)
 			// Handle special case for EU (Ireland).
@@ -109,6 +111,7 @@ func (c *S3BucketCollector) Collect(ctx context.Context, region string) ([]Resou
 		encryptionOut, encErr := svc.GetBucketEncryption(ctx, &s3.GetBucketEncryptionInput{
 			Bucket: bucket.Name,
 		})
+		failures.add("GetBucketEncryption", encErr)
 		if encErr == nil && encryptionOut.ServerSideEncryptionConfiguration != nil &&
 			len(encryptionOut.ServerSideEncryptionConfiguration.Rules) > 0 {
 			rule := encryptionOut.ServerSideEncryptionConfiguration.Rules[0]
@@ -125,6 +128,7 @@ func (c *S3BucketCollector) Collect(ctx context.Context, region string) ([]Resou
 		versioningOut, verErr := svc.GetBucketVersioning(ctx, &s3.GetBucketVersioningInput{
 			Bucket: bucket.Name,
 		})
+		failures.add("GetBucketVersioning", verErr)
 		if verErr == nil && versioningOut.Status != "" {
 			versioning = string(versioningOut.Status)
 		}
@@ -134,6 +138,7 @@ func (c *S3BucketCollector) Collect(ctx context.Context, region string) ([]Resou
 		taggingOut, taggingErr := svc.GetBucketTagging(ctx, &s3.GetBucketTaggingInput{
 			Bucket: bucket.Name,
 		})
+		failures.add("GetBucketTagging", taggingErr)
 		if taggingErr == nil && taggingOut.TagSet != nil && len(taggingOut.TagSet) > 0 {
 			for _, tag := range taggingOut.TagSet {
 				bucketABAC = append(bucketABAC, fmt.Sprintf("%s=%s", helpers.StringValue(tag.Key), helpers.StringValue(tag.Value)))
@@ -148,6 +153,7 @@ func (c *S3BucketCollector) Collect(ctx context.Context, region string) ([]Resou
 		pabOut, pabErr := svc.GetPublicAccessBlock(ctx, &s3.GetPublicAccessBlockInput{
 			Bucket: bucket.Name,
 		})
+		failures.add("GetPublicAccessBlock", pabErr)
 		if pabErr == nil && pabOut.PublicAccessBlockConfiguration != nil {
 			pab := pabOut.PublicAccessBlockConfiguration
 			pabBlockPublicACLs = pab.BlockPublicAcls
@@ -161,6 +167,7 @@ func (c *S3BucketCollector) Collect(ctx context.Context, region string) ([]Resou
 		aclOut, aclErr := svc.GetBucketAcl(ctx, &s3.GetBucketAclInput{
 			Bucket: bucket.Name,
 		})
+		failures.add("GetBucketAcl", aclErr)
 		if aclErr == nil && aclOut.Grants != nil && len(aclOut.Grants) > 0 {
 			for i := range aclOut.Grants {
 				grant := &aclOut.Grants[i]
@@ -184,6 +191,7 @@ func (c *S3BucketCollector) Collect(ctx context.Context, region string) ([]Resou
 		loggingOut, logErr := svc.GetBucketLogging(ctx, &s3.GetBucketLoggingInput{
 			Bucket: bucket.Name,
 		})
+		failures.add("GetBucketLogging", logErr)
 		if logErr == nil && loggingOut.LoggingEnabled != nil && loggingOut.LoggingEnabled.TargetBucket != nil {
 			targetBucket := helpers.StringValue(loggingOut.LoggingEnabled.TargetBucket)
 			if targetBucket != "" {
@@ -196,6 +204,8 @@ func (c *S3BucketCollector) Collect(ctx context.Context, region string) ([]Resou
 		accelOut, accelErr := svc.GetBucketAccelerateConfiguration(ctx, &s3.GetBucketAccelerateConfigurationInput{
 			Bucket: bucket.Name,
 		})
+		// Some regions do not support transfer acceleration and reject the call
+		failures.add("GetBucketAccelerateConfiguration", accelErr, "MethodNotAllowed", "UnsupportedArgument")
 		if accelErr == nil && accelOut.Status != "" {
 			transferAcceleration = string(accelOut.Status)
 		}
@@ -205,6 +215,7 @@ func (c *S3BucketCollector) Collect(ctx context.Context, region string) ([]Resou
 		objectLockOut, objectLockErr := svc.GetObjectLockConfiguration(ctx, &s3.GetObjectLockConfigurationInput{
 			Bucket: bucket.Name,
 		})
+		failures.add("GetObjectLockConfiguration", objectLockErr)
 		if objectLockErr == nil && objectLockOut.ObjectLockConfiguration != nil && objectLockOut.ObjectLockConfiguration.ObjectLockEnabled != "" {
 			objectLock = string(objectLockOut.ObjectLockConfiguration.ObjectLockEnabled)
 		}
@@ -214,6 +225,7 @@ func (c *S3BucketCollector) Collect(ctx context.Context, region string) ([]Resou
 		reqPayOut, reqPayErr := svc.GetBucketRequestPayment(ctx, &s3.GetBucketRequestPaymentInput{
 			Bucket: bucket.Name,
 		})
+		failures.add("GetBucketRequestPayment", reqPayErr)
 		if reqPayErr == nil && reqPayOut.Payer != "" {
 			requesterPays = string(reqPayOut.Payer)
 		}
@@ -223,6 +235,7 @@ func (c *S3BucketCollector) Collect(ctx context.Context, region string) ([]Resou
 		websiteOut, websiteErr := svc.GetBucketWebsite(ctx, &s3.GetBucketWebsiteInput{
 			Bucket: bucket.Name,
 		})
+		failures.add("GetBucketWebsite", websiteErr)
 		if websiteErr == nil && websiteOut.IndexDocument != nil {
 			staticWebsiteHosting = statusEnabled
 		}
@@ -232,6 +245,7 @@ func (c *S3BucketCollector) Collect(ctx context.Context, region string) ([]Resou
 		lifecycleOut, lifecycleErr := svc.GetBucketLifecycleConfiguration(ctx, &s3.GetBucketLifecycleConfigurationInput{
 			Bucket: bucket.Name,
 		})
+		failures.add("GetBucketLifecycleConfiguration", lifecycleErr)
 		if lifecycleErr == nil && lifecycleOut.Rules != nil && len(lifecycleOut.Rules) > 0 {
 			// Convert each rule to formatted JSON string to match shell script behavior.
 			// Shell script uses jq '.[]' which outputs each rule as separate JSON object.
@@ -271,7 +285,7 @@ func (c *S3BucketCollector) Collect(ctx context.Context, region string) ([]Resou
 		resources = append(resources, r)
 	}
 
-	return resources, nil
+	return resources, failures.err()
 }
 
 // GetColumns returns the CSV columns for the collector.

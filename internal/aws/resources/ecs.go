@@ -100,29 +100,30 @@ func (c *ECSCollector) Collect(ctx context.Context, region string) ([]Resource, 
 
 	// Create a local cache for this collection run (thread-safe for this goroutine)
 	taskDefCache := make(map[string]*types.TaskDefinition)
+	var failures collectFailures
 
 	// Collect scheduled tasks
-	scheduledTasks, err := c.collectScheduledTasks(ctx, ecsClient, ebClient, region, taskDefCache)
+	scheduledTasks, err := c.collectScheduledTasks(ctx, ecsClient, ebClient, region, taskDefCache, &failures)
 	if err != nil {
-		return nil, fmt.Errorf("failed to collect scheduled tasks: %w", err)
+		return nil, failures.with(fmt.Errorf("failed to collect scheduled tasks: %w", err))
 	}
 
 	// Collect clusters and services
-	clusterResources, err := c.collectClustersAndServices(ctx, ecsClient, region, scheduledTasks, taskDefCache)
+	clusterResources, err := c.collectClustersAndServices(ctx, ecsClient, region, scheduledTasks, taskDefCache, &failures)
 	if err != nil {
-		return nil, fmt.Errorf("failed to collect clusters and services: %w", err)
+		return clusterResources, failures.with(fmt.Errorf("failed to collect clusters and services: %w", err))
 	}
 
 	// Collect task definitions
-	taskDefResources, err := c.collectTaskDefinitions(ctx, ecsClient, region, taskDefCache)
+	taskDefResources, err := c.collectTaskDefinitions(ctx, ecsClient, region, taskDefCache, &failures)
 	if err != nil {
-		return nil, fmt.Errorf("failed to collect task definitions: %w", err)
+		return clusterResources, failures.with(fmt.Errorf("failed to collect task definitions: %w", err))
 	}
 
 	allResources := make([]Resource, 0, len(clusterResources)+len(taskDefResources))
 	allResources = append(allResources, clusterResources...)
 	allResources = append(allResources, taskDefResources...)
-	return allResources, nil
+	return allResources, failures.err()
 }
 
 // GetColumns returns the CSV columns for the collector.
@@ -177,7 +178,7 @@ func getTaskDef(ctx context.Context, ecsClient *ecs.Client, arn string, taskDefC
 }
 
 // collectClustersAndServices collects clusters and their services
-func (c *ECSCollector) collectClustersAndServices(ctx context.Context, ecsClient *ecs.Client, region string, scheduledTasks map[string][]Resource, taskDefCache map[string]*types.TaskDefinition) ([]Resource, error) {
+func (c *ECSCollector) collectClustersAndServices(ctx context.Context, ecsClient *ecs.Client, region string, scheduledTasks map[string][]Resource, taskDefCache map[string]*types.TaskDefinition, failures *collectFailures) ([]Resource, error) {
 	// Pre-allocate with estimated capacity: cluster + services + scheduled tasks
 	resources := make([]Resource, 0, len(scheduledTasks)*EstimatedResourcesPerCluster)
 
@@ -185,7 +186,7 @@ func (c *ECSCollector) collectClustersAndServices(ctx context.Context, ecsClient
 	for clusterPaginator.HasMorePages() {
 		page, err := clusterPaginator.NextPage(ctx)
 		if err != nil {
-			return nil, fmt.Errorf("failed to list clusters: %w", err)
+			return resources, fmt.Errorf("failed to list clusters: %w", err)
 		}
 
 		if len(page.ClusterArns) == 0 {
@@ -197,7 +198,7 @@ func (c *ECSCollector) collectClustersAndServices(ctx context.Context, ecsClient
 			Clusters: page.ClusterArns,
 		})
 		if err != nil {
-			return nil, fmt.Errorf("failed to describe clusters: %w", err)
+			return resources, fmt.Errorf("failed to describe clusters: %w", err)
 		}
 
 		for i := range descClustersOut.Clusters {
@@ -217,7 +218,7 @@ func (c *ECSCollector) collectClustersAndServices(ctx context.Context, ecsClient
 			}))
 
 			// Add services for this cluster
-			serviceResources := c.collectServices(ctx, ecsClient, region, clusterArn, taskDefCache)
+			serviceResources := c.collectServices(ctx, ecsClient, region, clusterArn, taskDefCache, failures)
 			resources = append(resources, serviceResources...)
 
 			// Add scheduled tasks for this cluster
@@ -231,7 +232,7 @@ func (c *ECSCollector) collectClustersAndServices(ctx context.Context, ecsClient
 }
 
 // collectScheduledTasks collects scheduled tasks from EventBridge rules
-func (*ECSCollector) collectScheduledTasks(ctx context.Context, ecsClient *ecs.Client, ebClient *eventbridge.Client, region string, taskDefCache map[string]*types.TaskDefinition) (map[string][]Resource, error) {
+func (*ECSCollector) collectScheduledTasks(ctx context.Context, ecsClient *ecs.Client, ebClient *eventbridge.Client, region string, taskDefCache map[string]*types.TaskDefinition, failures *collectFailures) (map[string][]Resource, error) {
 	scheduledTasksByCluster := make(map[string][]Resource)
 
 	var nextToken *string
@@ -253,6 +254,7 @@ func (*ECSCollector) collectScheduledTasks(ctx context.Context, ecsClient *ecs.C
 			targetOut, listErr := ebClient.ListTargetsByRule(ctx, &eventbridge.ListTargetsByRuleInput{
 				Rule: rule.Name,
 			})
+			failures.add("ListTargetsByRule", listErr)
 			if listErr != nil {
 				continue
 			}
@@ -271,6 +273,7 @@ func (*ECSCollector) collectScheduledTasks(ctx context.Context, ecsClient *ecs.C
 				var taskRoleArn string
 				if taskDefArn != "" {
 					td, tdErr := getTaskDef(ctx, ecsClient, taskDefArn, taskDefCache)
+					failures.add("DescribeTaskDefinition", tdErr)
 					if tdErr == nil && td != nil {
 						if td.TaskRoleArn != nil {
 							taskRoleArn = *td.TaskRoleArn
@@ -312,7 +315,7 @@ func (*ECSCollector) collectScheduledTasks(ctx context.Context, ecsClient *ecs.C
 }
 
 // collectServices collects services for the given cluster
-func (*ECSCollector) collectServices(ctx context.Context, ecsClient *ecs.Client, region, clusterArn string, taskDefCache map[string]*types.TaskDefinition) []Resource {
+func (*ECSCollector) collectServices(ctx context.Context, ecsClient *ecs.Client, region, clusterArn string, taskDefCache map[string]*types.TaskDefinition, failures *collectFailures) []Resource {
 	// Pre-allocate with estimated capacity for services per cluster
 	resources := make([]Resource, 0, EstimatedServicesPerCluster)
 
@@ -322,6 +325,7 @@ func (*ECSCollector) collectServices(ctx context.Context, ecsClient *ecs.Client,
 
 	for servicePaginator.HasMorePages() {
 		svcPage, svcErr := servicePaginator.NextPage(ctx)
+		failures.add("ListServices", svcErr)
 		if svcErr != nil {
 			// A failed NextPage does not advance, so retrying would loop forever
 			break
@@ -339,6 +343,7 @@ func (*ECSCollector) collectServices(ctx context.Context, ecsClient *ecs.Client,
 				Cluster:  aws.String(clusterArn),
 				Services: chunk,
 			})
+			failures.add("DescribeServices", descErr)
 			if descErr != nil {
 				continue
 			}
@@ -352,6 +357,7 @@ func (*ECSCollector) collectServices(ctx context.Context, ecsClient *ecs.Client,
 
 				if taskDefArn != "" {
 					td, taskDefErr := getTaskDef(ctx, ecsClient, taskDefArn, taskDefCache)
+					failures.add("DescribeTaskDefinition", taskDefErr)
 					if taskDefErr == nil && td != nil {
 						if td.TaskRoleArn != nil {
 							taskRoleArn = *td.TaskRoleArn
@@ -388,7 +394,7 @@ func (*ECSCollector) collectServices(ctx context.Context, ecsClient *ecs.Client,
 }
 
 // collectTaskDefinitions collects task definitions (latest revision per family only)
-func (*ECSCollector) collectTaskDefinitions(ctx context.Context, ecsClient *ecs.Client, region string, taskDefCache map[string]*types.TaskDefinition) ([]Resource, error) {
+func (*ECSCollector) collectTaskDefinitions(ctx context.Context, ecsClient *ecs.Client, region string, taskDefCache map[string]*types.TaskDefinition, failures *collectFailures) ([]Resource, error) {
 	// Strategy: ListTaskDefinitions returns all revisions in ascending order by revision number.
 	// We group by family and keep only the latest (last seen) revision per family
 	// to reduce noise and focus on currently active task definitions.
@@ -431,6 +437,7 @@ func (*ECSCollector) collectTaskDefinitions(ctx context.Context, ecsClient *ecs.
 	for _, family := range families {
 		taskDefArn := familyMap[family]
 		td, err := getTaskDef(ctx, ecsClient, taskDefArn, taskDefCache)
+		failures.add("DescribeTaskDefinition", err)
 		if err != nil || td == nil {
 			continue
 		}

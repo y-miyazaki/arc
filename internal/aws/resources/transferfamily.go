@@ -52,13 +52,14 @@ func (c *TransferFamilyCollector) Collect(ctx context.Context, region string) ([
 		return nil, fmt.Errorf("%w: %s", ErrNoClientForRegion, region)
 	}
 
+	var failures collectFailures
 	var resources []Resource
 
 	paginator := transfer.NewListServersPaginator(svc, &transfer.ListServersInput{})
 	for paginator.HasMorePages() {
 		page, err := paginator.NextPage(ctx)
 		if err != nil {
-			return nil, fmt.Errorf("failed to list servers: %w", err)
+			return resources, failures.with(fmt.Errorf("failed to list servers: %w", err))
 		}
 
 		for i := range page.Servers {
@@ -68,6 +69,7 @@ func (c *TransferFamilyCollector) Collect(ctx context.Context, region string) ([
 			desc, descErr := svc.DescribeServer(ctx, &transfer.DescribeServerInput{
 				ServerId: server.ServerId,
 			})
+			failures.add("DescribeServer", descErr)
 			if descErr == nil && desc.Server != nil && len(desc.Server.Protocols) > 0 {
 				protocol = string(desc.Server.Protocols[0])
 			}
@@ -87,7 +89,7 @@ func (c *TransferFamilyCollector) Collect(ctx context.Context, region string) ([
 		}
 	}
 
-	return resources, nil
+	return resources, failures.err()
 }
 
 // GetColumns returns the CSV columns for the collector.

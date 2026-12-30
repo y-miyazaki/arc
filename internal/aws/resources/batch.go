@@ -56,7 +56,7 @@ func (c *BatchCollector) Collect(ctx context.Context, region string) ([]Resource
 	for jqPaginator.HasMorePages() {
 		page, err := jqPaginator.NextPage(ctx)
 		if err != nil {
-			return nil, fmt.Errorf("failed to describe job queues: %w", err)
+			return resources, fmt.Errorf("failed to describe job queues: %w", err)
 		}
 
 		for i := range page.JobQueues {
@@ -82,7 +82,7 @@ func (c *BatchCollector) Collect(ctx context.Context, region string) ([]Resource
 	for cePaginator.HasMorePages() {
 		page, err := cePaginator.NextPage(ctx)
 		if err != nil {
-			return nil, fmt.Errorf("failed to describe compute environments: %w", err)
+			return resources, fmt.Errorf("failed to describe compute environments: %w", err)
 		}
 
 		for i := range page.ComputeEnvironments {
@@ -114,7 +114,7 @@ func (c *BatchCollector) Collect(ctx context.Context, region string) ([]Resource
 	for jdPaginator.HasMorePages() {
 		page, err := jdPaginator.NextPage(ctx)
 		if err != nil {
-			return nil, fmt.Errorf("failed to describe job definitions: %w", err)
+			return resources, fmt.Errorf("failed to describe job definitions: %w", err)
 		}
 
 		for i := range page.JobDefinitions {

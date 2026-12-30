@@ -88,13 +88,14 @@ func (c *CloudFrontCollector) Collect(ctx context.Context, region string) ([]Res
 		return nil, fmt.Errorf("%w: %s", ErrNoClientForRegion, region)
 	}
 
+	var failures collectFailures
 	var resources []Resource
 
 	paginator := cloudfront.NewListDistributionsPaginator(svc, &cloudfront.ListDistributionsInput{})
 	for paginator.HasMorePages() {
 		page, err := paginator.NextPage(ctx)
 		if err != nil {
-			return nil, fmt.Errorf("failed to list distributions: %w", err)
+			return resources, failures.with(fmt.Errorf("failed to list distributions: %w", err))
 		}
 
 		if page.DistributionList != nil {
@@ -106,7 +107,7 @@ func (c *CloudFrontCollector) Collect(ctx context.Context, region string) ([]Res
 					Id: dist.Id,
 				})
 				if getDistErr != nil {
-					return nil, fmt.Errorf("failed to get distribution %s: %w", helpers.StringValue(dist.Id), getDistErr)
+					return resources, failures.with(fmt.Errorf("failed to get distribution %s: %w", helpers.StringValue(dist.Id), getDistErr))
 				}
 
 				config := getDistOutput.Distribution.DistributionConfig
@@ -227,7 +228,8 @@ func (c *CloudFrontCollector) Collect(ctx context.Context, region string) ([]Res
 						if origin.OriginAccessControlId != nil && *origin.OriginAccessControlId != "" {
 							oacID := *origin.OriginAccessControlId
 							// Try to resolve OAC name
-							oacName := c.nameResolver.GetOriginAccessControlName(ctx, oacID)
+							oacName, oacErr := c.nameResolver.GetOriginAccessControlName(ctx, oacID)
+							failures.add("GetOriginAccessControl", oacErr)
 							if oacName != "" {
 								oacDisplay := fmt.Sprintf("%s (%s)", oacID, oacName)
 								originAccessControlID = &oacDisplay
@@ -297,7 +299,9 @@ func (c *CloudFrontCollector) Collect(ctx context.Context, region string) ([]Res
 					// Cache policies (recommended)
 					if behavior.CachePolicyId != nil {
 						cachePolicyID := *behavior.CachePolicyId
-						if cachePolicyName := c.nameResolver.GetCachePolicyName(ctx, cachePolicyID); cachePolicyName != "" {
+						cachePolicyName, cachePolicyErr := c.nameResolver.GetCachePolicyName(ctx, cachePolicyID)
+						failures.add("GetCachePolicy", cachePolicyErr)
+						if cachePolicyName != "" {
 							cacheConfig = append(cacheConfig, fmt.Sprintf("CachePolicy=%s", cachePolicyName))
 						} else {
 							cacheConfig = append(cacheConfig, fmt.Sprintf("CachePolicy=%s", cachePolicyID))
@@ -305,7 +309,9 @@ func (c *CloudFrontCollector) Collect(ctx context.Context, region string) ([]Res
 					}
 					if behavior.OriginRequestPolicyId != nil {
 						originReqPolicyID := *behavior.OriginRequestPolicyId
-						if originReqPolicyName := c.nameResolver.GetOriginRequestPolicyName(ctx, originReqPolicyID); originReqPolicyName != "" {
+						originReqPolicyName, originReqPolicyErr := c.nameResolver.GetOriginRequestPolicyName(ctx, originReqPolicyID)
+						failures.add("GetOriginRequestPolicy", originReqPolicyErr)
+						if originReqPolicyName != "" {
 							cacheConfig = append(cacheConfig, fmt.Sprintf("OriginRequestPolicy=%s", originReqPolicyName))
 						} else {
 							cacheConfig = append(cacheConfig, fmt.Sprintf("OriginRequestPolicy=%s", originReqPolicyID))
@@ -313,7 +319,9 @@ func (c *CloudFrontCollector) Collect(ctx context.Context, region string) ([]Res
 					}
 					if behavior.ResponseHeadersPolicyId != nil {
 						respHeadersPolicyID := *behavior.ResponseHeadersPolicyId
-						if respHeadersPolicyName := c.nameResolver.GetResponseHeadersPolicyName(ctx, respHeadersPolicyID); respHeadersPolicyName != "" {
+						respHeadersPolicyName, respHeadersPolicyErr := c.nameResolver.GetResponseHeadersPolicyName(ctx, respHeadersPolicyID)
+						failures.add("GetResponseHeadersPolicy", respHeadersPolicyErr)
+						if respHeadersPolicyName != "" {
 							cacheConfig = append(cacheConfig, fmt.Sprintf("ResponseHeadersPolicy=%s", respHeadersPolicyName))
 						} else {
 							cacheConfig = append(cacheConfig, fmt.Sprintf("ResponseHeadersPolicy=%s", respHeadersPolicyID))
@@ -399,7 +407,9 @@ func (c *CloudFrontCollector) Collect(ctx context.Context, region string) ([]Res
 						// Cache policies (recommended)
 						if behavior.CachePolicyId != nil {
 							cachePolicyID := *behavior.CachePolicyId
-							if cachePolicyName := c.nameResolver.GetCachePolicyName(ctx, cachePolicyID); cachePolicyName != "" {
+							cachePolicyName, cachePolicyErr := c.nameResolver.GetCachePolicyName(ctx, cachePolicyID)
+							failures.add("GetCachePolicy", cachePolicyErr)
+							if cachePolicyName != "" {
 								cacheConfig = append(cacheConfig, fmt.Sprintf("CachePolicy=%s(%s)", cachePolicyID, cachePolicyName))
 							} else {
 								cacheConfig = append(cacheConfig, fmt.Sprintf("CachePolicy=%s", cachePolicyID))
@@ -407,7 +417,9 @@ func (c *CloudFrontCollector) Collect(ctx context.Context, region string) ([]Res
 						}
 						if behavior.OriginRequestPolicyId != nil {
 							originReqPolicyID := *behavior.OriginRequestPolicyId
-							if originReqPolicyName := c.nameResolver.GetOriginRequestPolicyName(ctx, originReqPolicyID); originReqPolicyName != "" {
+							originReqPolicyName, originReqPolicyErr := c.nameResolver.GetOriginRequestPolicyName(ctx, originReqPolicyID)
+							failures.add("GetOriginRequestPolicy", originReqPolicyErr)
+							if originReqPolicyName != "" {
 								cacheConfig = append(cacheConfig, fmt.Sprintf("OriginRequestPolicy=%s(%s)", originReqPolicyID, originReqPolicyName))
 							} else {
 								cacheConfig = append(cacheConfig, fmt.Sprintf("OriginRequestPolicy=%s", originReqPolicyID))
@@ -415,7 +427,9 @@ func (c *CloudFrontCollector) Collect(ctx context.Context, region string) ([]Res
 						}
 						if behavior.ResponseHeadersPolicyId != nil {
 							respHeadersPolicyID := *behavior.ResponseHeadersPolicyId
-							if respHeadersPolicyName := c.nameResolver.GetResponseHeadersPolicyName(ctx, respHeadersPolicyID); respHeadersPolicyName != "" {
+							respHeadersPolicyName, respHeadersPolicyErr := c.nameResolver.GetResponseHeadersPolicyName(ctx, respHeadersPolicyID)
+							failures.add("GetResponseHeadersPolicy", respHeadersPolicyErr)
+							if respHeadersPolicyName != "" {
 								cacheConfig = append(cacheConfig, fmt.Sprintf("ResponseHeadersPolicy=%s(%s)", respHeadersPolicyID, respHeadersPolicyName))
 							} else {
 								cacheConfig = append(cacheConfig, fmt.Sprintf("ResponseHeadersPolicy=%s", respHeadersPolicyID))
@@ -525,7 +539,7 @@ func (c *CloudFrontCollector) Collect(ctx context.Context, region string) ([]Res
 		}
 	}
 
-	return resources, nil
+	return resources, failures.err()
 }
 
 // GetColumns returns the CSV columns for the collector.

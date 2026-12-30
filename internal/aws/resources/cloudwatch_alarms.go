@@ -59,7 +59,7 @@ func (c *CloudWatchAlarmsCollector) Collect(ctx context.Context, region string) 
 	for paginator.HasMorePages() {
 		page, err := paginator.NextPage(ctx)
 		if err != nil {
-			return nil, fmt.Errorf("failed to describe alarms: %w", err)
+			return resources, fmt.Errorf("failed to describe alarms: %w", err)
 		}
 
 		for i := range page.MetricAlarms {

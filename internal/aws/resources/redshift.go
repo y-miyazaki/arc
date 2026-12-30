@@ -57,22 +57,22 @@ func (c *RedshiftCollector) Collect(ctx context.Context, region string) ([]Resou
 	// Get resources for name resolution
 	vpcs, err := c.nameResolver.GetAllVPCs(ctx, region)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get VPCs: %w", err)
+		return resources, fmt.Errorf("failed to get VPCs: %w", err)
 	}
 	kmsKeys, err := c.nameResolver.GetAllKMSKeys(ctx, region)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get KMS keys: %w", err)
+		return resources, fmt.Errorf("failed to get KMS keys: %w", err)
 	}
 	securityGroups, err := c.nameResolver.GetAllSecurityGroups(ctx, region)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get security groups: %w", err)
+		return resources, fmt.Errorf("failed to get security groups: %w", err)
 	}
 
 	paginator := redshift.NewDescribeClustersPaginator(svc, &redshift.DescribeClustersInput{})
 	for paginator.HasMorePages() {
 		page, pageErr := paginator.NextPage(ctx)
 		if pageErr != nil {
-			return nil, fmt.Errorf("failed to describe clusters: %w", pageErr)
+			return resources, fmt.Errorf("failed to describe clusters: %w", pageErr)
 		}
 
 		for i := range page.Clusters {

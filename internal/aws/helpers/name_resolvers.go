@@ -682,23 +682,23 @@ func getAllVPCsWithClient(ctx context.Context, client any) (map[string]string, e
 
 // GetCachePolicyName returns the name for a CloudFront Cache Policy ID.
 // Results are cached to minimize API calls. Caller must provide a context for cancellation/timeouts.
-func (nr *NameResolver) GetCachePolicyName(ctx context.Context, policyID string) string {
+func (nr *NameResolver) GetCachePolicyName(ctx context.Context, policyID string) (string, error) {
 	cacheKey := "cachepolicy:" + policyID
 	if name, ok := nr.loadCloudFrontCached(cacheKey); ok {
-		return name
+		return name, nil
 	}
 
 	// CloudFront is a global service, use us-east-1 client
 	client, ok := nr.cloudfrontClients[CloudFrontRegion]
 	if !ok {
-		return ""
+		return "", ErrNoCloudFrontClient
 	}
 
 	output, err := client.GetCachePolicy(ctx, &cloudfront.GetCachePolicyInput{
 		Id: aws.String(policyID),
 	})
 	if err != nil {
-		return ""
+		return "", fmt.Errorf("failed to get cache policy %s: %w", policyID, err)
 	}
 
 	name := ""
@@ -707,28 +707,28 @@ func (nr *NameResolver) GetCachePolicyName(ctx context.Context, policyID string)
 	}
 
 	nr.storeCloudFrontCached(cacheKey, name)
-	return name
+	return name, nil
 }
 
 // GetOriginAccessControlName returns the name for a CloudFront Origin Access Control ID.
 // Results are cached to minimize API calls. Caller must provide a context for cancellation/timeouts.
-func (nr *NameResolver) GetOriginAccessControlName(ctx context.Context, oacID string) string {
+func (nr *NameResolver) GetOriginAccessControlName(ctx context.Context, oacID string) (string, error) {
 	cacheKey := "oac:" + oacID
 	if name, ok := nr.loadCloudFrontCached(cacheKey); ok {
-		return name
+		return name, nil
 	}
 
 	// CloudFront is a global service, use us-east-1 client
 	client, ok := nr.cloudfrontClients[CloudFrontRegion]
 	if !ok {
-		return ""
+		return "", ErrNoCloudFrontClient
 	}
 
 	output, err := client.GetOriginAccessControl(ctx, &cloudfront.GetOriginAccessControlInput{
 		Id: aws.String(oacID),
 	})
 	if err != nil {
-		return ""
+		return "", fmt.Errorf("failed to get origin access control %s: %w", oacID, err)
 	}
 
 	name := ""
@@ -737,28 +737,28 @@ func (nr *NameResolver) GetOriginAccessControlName(ctx context.Context, oacID st
 	}
 
 	nr.storeCloudFrontCached(cacheKey, name)
-	return name
+	return name, nil
 }
 
 // GetOriginRequestPolicyName returns the name for a CloudFront Origin Request Policy ID.
 // Results are cached to minimize API calls. Caller must provide a context for cancellation/timeouts.
-func (nr *NameResolver) GetOriginRequestPolicyName(ctx context.Context, policyID string) string {
+func (nr *NameResolver) GetOriginRequestPolicyName(ctx context.Context, policyID string) (string, error) {
 	cacheKey := "originrequestpolicy:" + policyID
 	if name, ok := nr.loadCloudFrontCached(cacheKey); ok {
-		return name
+		return name, nil
 	}
 
 	// CloudFront is a global service, use us-east-1 client
 	client, ok := nr.cloudfrontClients[CloudFrontRegion]
 	if !ok {
-		return ""
+		return "", ErrNoCloudFrontClient
 	}
 
 	output, err := client.GetOriginRequestPolicy(ctx, &cloudfront.GetOriginRequestPolicyInput{
 		Id: aws.String(policyID),
 	})
 	if err != nil {
-		return ""
+		return "", fmt.Errorf("failed to get origin request policy %s: %w", policyID, err)
 	}
 
 	name := ""
@@ -767,28 +767,28 @@ func (nr *NameResolver) GetOriginRequestPolicyName(ctx context.Context, policyID
 	}
 
 	nr.storeCloudFrontCached(cacheKey, name)
-	return name
+	return name, nil
 }
 
 // GetResponseHeadersPolicyName returns the name for a CloudFront Response Headers Policy ID.
 // Results are cached to minimize API calls. Caller must provide a context for cancellation/timeouts.
-func (nr *NameResolver) GetResponseHeadersPolicyName(ctx context.Context, policyID string) string {
+func (nr *NameResolver) GetResponseHeadersPolicyName(ctx context.Context, policyID string) (string, error) {
 	cacheKey := "responseheaderspolicy:" + policyID
 	if name, ok := nr.loadCloudFrontCached(cacheKey); ok {
-		return name
+		return name, nil
 	}
 
 	// CloudFront is a global service, use us-east-1 client
 	client, ok := nr.cloudfrontClients[CloudFrontRegion]
 	if !ok {
-		return ""
+		return "", ErrNoCloudFrontClient
 	}
 
 	output, err := client.GetResponseHeadersPolicy(ctx, &cloudfront.GetResponseHeadersPolicyInput{
 		Id: aws.String(policyID),
 	})
 	if err != nil {
-		return ""
+		return "", fmt.Errorf("failed to get response headers policy %s: %w", policyID, err)
 	}
 
 	name := ""
@@ -797,7 +797,7 @@ func (nr *NameResolver) GetResponseHeadersPolicyName(ctx context.Context, policy
 	}
 
 	nr.storeCloudFrontCached(cacheKey, name)
-	return name
+	return name, nil
 }
 
 func (nr *NameResolver) loadCached(region, resourceType string) (map[string]string, bool) {

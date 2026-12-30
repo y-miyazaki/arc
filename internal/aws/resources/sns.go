@@ -53,6 +53,7 @@ func (c *SNSCollector) Collect(ctx context.Context, region string) ([]Resource, 
 		return nil, fmt.Errorf("%w: %s", ErrNoClientForRegion, region)
 	}
 
+	var failures collectFailures
 	var resources []Resource
 
 	// List topics
@@ -60,7 +61,7 @@ func (c *SNSCollector) Collect(ctx context.Context, region string) ([]Resource, 
 	for paginator.HasMorePages() {
 		page, err := paginator.NextPage(ctx)
 		if err != nil {
-			return nil, fmt.Errorf("failed to list SNS topics: %w", err)
+			return resources, failures.with(fmt.Errorf("failed to list SNS topics: %w", err))
 		}
 
 		for _, topic := range page.Topics {
@@ -79,8 +80,8 @@ func (c *SNSCollector) Collect(ctx context.Context, region string) ([]Resource, 
 			attrOut, err = svc.GetTopicAttributes(ctx, &sns.GetTopicAttributesInput{
 				TopicArn: topic.TopicArn,
 			})
+			failures.add("GetTopicAttributes", err)
 			if err != nil {
-				// Skip if failed to get attributes (e.g. permission issue or deleted)
 				continue
 			}
 			attrs := attrOut.Attributes
@@ -101,7 +102,7 @@ func (c *SNSCollector) Collect(ctx context.Context, region string) ([]Resource, 
 		}
 	}
 
-	return resources, nil
+	return resources, failures.err()
 }
 
 // GetColumns returns the CSV columns for the collector.

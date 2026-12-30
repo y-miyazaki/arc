@@ -200,8 +200,9 @@ func (ce CollectionError) Error() string {
 	return "failed to collect one or more categories: " + strings.Join(keys, ", ")
 }
 
-// collectResources runs collectors across regions and returns a map of successful
-// results per category and a map of per-category errors for collectors that failed.
+// collectResources runs collectors across regions and returns a map of the collected
+// results per category and a map of per-category errors for collectors that failed
+// in whole or in part (a category can be in both maps).
 // The caller can decide how to handle partial failures; this function will not
 // stop on first error in order to try to gather as many successful results as
 // possible.
@@ -262,13 +263,16 @@ func collectResources(ctx context.Context, l *logger.SlogLogger, collectors map[
 	failed := make(map[string][]CollectionFailure)
 	for result := range resultsChan {
 		if result.err != nil {
-			// track failures per category so caller can act on partial failures
+			// track failures per category so caller can act on partial failures;
+			// resources collected before or despite the failure are still written
 			l.Error("Error collecting resources", LogKeyCategory, result.category, LogKeyRegion, result.region, LogKeyError, result.err)
 			failed[result.category] = append(failed[result.category], CollectionFailure{
 				Err:    result.err,
 				Region: result.region,
 			})
-			continue
+			if len(result.resources) == 0 {
+				continue
+			}
 		}
 		// Merge resources from multiple regions
 		if existing, ok := categoryResults[result.category]; ok {
@@ -536,7 +540,7 @@ func runCollection(ctx context.Context, l *logger.SlogLogger, opts *CollectionOp
 			r := result.resources[i]
 			var row []string
 			for _, col := range cols {
-				row = append(row, col.Value(r))
+				row = append(row, exporter.EscapeCSVFormula(col.Value(r)))
 			}
 			if writeErr := cw.Write(row); writeErr != nil {
 				return fmt.Errorf("failed to write all.csv row for category %s: %w", category, writeErr)

@@ -54,7 +54,7 @@ func (c *CognitoIdentityPoolCollector) Collect(ctx context.Context, region strin
 
 	resources, err := collectIdentityPools(ctx, region, client)
 	if err != nil {
-		return nil, fmt.Errorf("failed to collect identity pools: %w", err)
+		return resources, fmt.Errorf("failed to collect identity pools: %w", err)
 	}
 	return resources, nil
 }
@@ -89,6 +89,7 @@ func (*CognitoIdentityPoolCollector) ShouldSort() bool {
 
 // collectIdentityPools lists identity pools and returns resources.
 func collectIdentityPools(ctx context.Context, region string, identitySvc *cognitoidentity.Client) ([]Resource, error) {
+	var failures collectFailures
 	var resources []Resource
 	var nextToken *string
 	for {
@@ -97,7 +98,7 @@ func collectIdentityPools(ctx context.Context, region string, identitySvc *cogni
 			NextToken:  nextToken,
 		})
 		if err != nil {
-			return nil, fmt.Errorf("failed to list identity pools: %w", err)
+			return resources, failures.with(fmt.Errorf("failed to list identity pools: %w", err))
 		}
 
 		for i := range out.IdentityPools {
@@ -112,6 +113,7 @@ func collectIdentityPools(ctx context.Context, region string, identitySvc *cogni
 			desc, descErr := identitySvc.DescribeIdentityPool(ctx, &cognitoidentity.DescribeIdentityPoolInput{
 				IdentityPoolId: pool.IdentityPoolId,
 			})
+			failures.add("DescribeIdentityPool", descErr)
 			if descErr == nil && desc != nil {
 				allowUnauth = desc.AllowUnauthenticatedIdentities
 				developerProviderName = helpers.StringValue(desc.DeveloperProviderName)
@@ -149,5 +151,5 @@ func collectIdentityPools(ctx context.Context, region string, identitySvc *cogni
 		}
 		nextToken = out.NextToken
 	}
-	return resources, nil
+	return resources, failures.err()
 }

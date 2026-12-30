@@ -53,13 +53,14 @@ func (c *ECRCollector) Collect(ctx context.Context, region string) ([]Resource, 
 		return nil, fmt.Errorf("%w: %s", ErrNoClientForRegion, region)
 	}
 
+	var failures collectFailures
 	var resources []Resource
 
 	paginator := ecr.NewDescribeRepositoriesPaginator(svc, &ecr.DescribeRepositoriesInput{})
 	for paginator.HasMorePages() {
 		page, err := paginator.NextPage(ctx)
 		if err != nil {
-			return nil, fmt.Errorf("failed to describe repositories: %w", err)
+			return resources, failures.with(fmt.Errorf("failed to describe repositories: %w", err))
 		}
 
 		for i := range page.Repositories {
@@ -85,9 +86,8 @@ func (c *ECRCollector) Collect(ctx context.Context, region string) ([]Resource, 
 			})
 			for imgPaginator.HasMorePages() {
 				imgPage, imgErr := imgPaginator.NextPage(ctx)
+				failures.add("ListImages", imgErr)
 				if imgErr != nil {
-					// If we fail to list images, just assume 0 or log error?
-					// Bash script defaults to '0' on error.
 					count = 0
 					break
 				}
@@ -112,6 +112,7 @@ func (c *ECRCollector) Collect(ctx context.Context, region string) ([]Resource, 
 			lifecycleOut, lifecycleErr := svc.GetLifecyclePolicy(ctx, &ecr.GetLifecyclePolicyInput{
 				RepositoryName: repo.RepositoryName,
 			})
+			failures.add("GetLifecyclePolicy", lifecycleErr)
 			if lifecycleErr == nil {
 				if lifecycleOut.LifecyclePolicyText != nil {
 					// Format as indented JSON if valid, otherwise return raw string
@@ -138,7 +139,7 @@ func (c *ECRCollector) Collect(ctx context.Context, region string) ([]Resource, 
 		}
 	}
 
-	return resources, nil
+	return resources, failures.err()
 }
 
 // GetColumns returns the CSV columns for the collector.

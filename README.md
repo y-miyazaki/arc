@@ -260,6 +260,14 @@ Each CSV file contains:
 - **Region** - AWS region
 - Service-specific attributes
 
+A value that a spreadsheet would run as a formula (it starts with `=`, `+`, `-`, `@`, a tab, or a line break, and is not a number or a lone `-`) is written with a leading single quote (`'`). The HTML viewer shows the same value.
+
+### Partial Failures
+
+When an API call fails, for example because of a missing permission, ARC still writes everything it could collect, logs the failed operations per category and region, and exits with code 1. An item that does not exist or an optional setting that is not configured is not a failure. A missing `secretsmanager:GetSecretValue` permission is not a failure either: the `SecretString` column stays empty.
+
+Step Functions state machines encrypted with a customer managed KMS key also need `kms:Decrypt` on that key. Without it, they are reported as failures.
+
 ### HTML Viewer
 
 The interactive HTML viewer provides:
@@ -295,7 +303,7 @@ Example IAM policy:
   "Statement": [
     {
       "Effect": "Allow",
-      "Action": ["acm:List*", "acm:Describe*", "account:GetAccountInformation", "apigateway:GET", "cloudformation:List*", "cloudformation:Describe*", "cloudfront:List*", "cloudfront:Get*", "cloudwatch:Describe*", "logs:Describe*", "logs:List*", "cognito-identity:List*", "cognito-identity:Describe*", "cognito-idp:List*", "cognito-idp:Describe*", "dynamodb:List*", "dynamodb:Describe*", "ec2:Describe*", "ecr:Describe*", "ecs:List*", "ecs:Describe*", "elasticfilesystem:Describe*", "elasticache:Describe*", "elasticloadbalancing:Describe*", "events:List*", "events:Describe*", "glue:Get*", "glue:List*", "iam:List*", "iam:Get*", "kinesis:Describe*", "kinesis:List*", "kms:List*", "kms:Describe*", "lambda:List*", "lambda:Get*", "quicksight:Describe*", "quicksight:List*", "quicksight:Search*", "rds:Describe*", "redshift:Describe*", "route53:Get*", "route53:List*", "s3:List*", "s3:Get*", "secretsmanager:List*", "secretsmanager:Describe*", "ses:List*", "ses:Get*", "ses:Describe*", "sns:List*", "sns:Get*", "sqs:List*", "sqs:Get*", "states:List*", "states:Describe*", "sts:GetCallerIdentity", "transfer:Describe*", "transfer:List*", "wafv2:List*", "wafv2:Get*"],
+      "Action": ["acm:List*", "acm:Describe*", "account:GetAccountInformation", "apigateway:GET", "batch:Describe*", "batch:List*", "cloudformation:List*", "cloudformation:Describe*", "cloudfront:List*", "cloudfront:Get*", "cloudwatch:Describe*", "logs:Describe*", "logs:List*", "cognito-identity:List*", "cognito-identity:Describe*", "cognito-idp:List*", "cognito-idp:Describe*", "dynamodb:List*", "dynamodb:Describe*", "ec2:Describe*", "ecr:Describe*", "ecr:GetLifecyclePolicy", "ecr:List*", "ecs:List*", "ecs:Describe*", "elasticfilesystem:Describe*", "elasticache:Describe*", "elasticloadbalancing:Describe*", "elasticloadbalancing:GetLoadBalancerWebACL", "events:List*", "events:Describe*", "firehose:Describe*", "firehose:List*", "glue:Get*", "glue:List*", "iam:List*", "iam:Get*", "kinesis:Describe*", "kinesis:List*", "kms:List*", "kms:Describe*", "lambda:List*", "lambda:Get*", "quicksight:Describe*", "quicksight:List*", "quicksight:Search*", "rds:Describe*", "redshift:Describe*", "route53:Get*", "route53:List*", "s3:List*", "s3:Get*", "scheduler:Get*", "scheduler:List*", "secretsmanager:List*", "secretsmanager:Describe*", "ses:List*", "ses:Get*", "ses:Describe*", "sns:List*", "sns:Get*", "sqs:List*", "sqs:Get*", "states:List*", "states:Describe*", "sts:GetCallerIdentity", "transfer:Describe*", "transfer:List*", "wafv2:List*", "wafv2:Get*"],
       "Resource": "*"
     }
   ]

@@ -69,6 +69,7 @@ var (
 type Collector interface {
 	// Collect collects resources for the specified region.
 	// The collector must have been initialized with clients for this region.
+	// It returns the resources it could collect together with an error when some API calls failed.
 	Collect(ctx context.Context, region string) ([]Resource, error)
 	// GetColumns returns the CSV columns for the collector.
 	GetColumns() []Column

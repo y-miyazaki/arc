@@ -2,7 +2,9 @@ package resources
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"net"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/quicksight"
@@ -62,6 +64,16 @@ func (c *QuickSightCollector) Collect(ctx context.Context, region string) ([]Res
 	}
 	accountID := aws.ToString(identity.Account)
 
+	// Without an endpoint in the region or a subscription in the account there is nothing to collect.
+	// Another error does not decide it (the permission can be missing): the calls below report their own failure.
+	_, subscriptionErr := svc.DescribeAccountSubscription(ctx, &quicksight.DescribeAccountSubscriptionInput{
+		AwsAccountId: &accountID,
+	})
+	if dnsErr, ok := errors.AsType[*net.DNSError](subscriptionErr); (ok && dnsErr.IsNotFound) || isAbsent(subscriptionErr) {
+		return nil, nil
+	}
+
+	var failures collectFailures
 	var resources []Resource
 
 	// Data Sources
@@ -70,8 +82,8 @@ func (c *QuickSightCollector) Collect(ctx context.Context, region string) ([]Res
 	})
 	for dsPaginator.HasMorePages() {
 		page, dsErr := dsPaginator.NextPage(ctx)
+		failures.add("ListDataSources", dsErr)
 		if dsErr != nil {
-			// QuickSight might not be subscribed or available
 			break
 		}
 
@@ -98,6 +110,8 @@ func (c *QuickSightCollector) Collect(ctx context.Context, region string) ([]Res
 	})
 	for anPaginator.HasMorePages() {
 		page, anErr := anPaginator.NextPage(ctx)
+		// The Standard edition does not have this API
+		failures.add("ListAnalyses", anErr, "UnsupportedUserEditionException")
 		if anErr != nil {
 			break
 		}
@@ -119,7 +133,7 @@ func (c *QuickSightCollector) Collect(ctx context.Context, region string) ([]Res
 		}
 	}
 
-	return resources, nil //nolint:nilerr
+	return resources, failures.err()
 }
 
 // GetColumns returns the CSV columns for the collector.

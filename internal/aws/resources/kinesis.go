@@ -73,6 +73,7 @@ func (c *KinesisCollector) Collect(ctx context.Context, region string) ([]Resour
 		return nil, fmt.Errorf("%w: %s (Firehose)", ErrNoClientForRegion, region)
 	}
 
+	var failures collectFailures
 	var resources []Resource
 
 	// Kinesis Streams
@@ -80,7 +81,7 @@ func (c *KinesisCollector) Collect(ctx context.Context, region string) ([]Resour
 	for streamPaginator.HasMorePages() {
 		page, err := streamPaginator.NextPage(ctx)
 		if err != nil {
-			return nil, fmt.Errorf("failed to list streams: %w", err)
+			return resources, failures.with(fmt.Errorf("failed to list streams: %w", err))
 		}
 
 		for i := range page.StreamNames {
@@ -88,6 +89,7 @@ func (c *KinesisCollector) Collect(ctx context.Context, region string) ([]Resour
 			desc, descErr := kinesisSvc.DescribeStream(ctx, &kinesis.DescribeStreamInput{
 				StreamName: &streamName,
 			})
+			failures.add("DescribeStream", descErr)
 			if descErr != nil {
 				continue
 			}
@@ -117,13 +119,14 @@ func (c *KinesisCollector) Collect(ctx context.Context, region string) ([]Resour
 			ExclusiveStartDeliveryStreamName: lastStreamName,
 		})
 		if err != nil {
-			return nil, fmt.Errorf("failed to list delivery streams: %w", err)
+			return resources, failures.with(fmt.Errorf("failed to list delivery streams: %w", err))
 		}
 
 		for _, name := range out.DeliveryStreamNames {
 			desc, descErr := firehoseSvc.DescribeDeliveryStream(ctx, &firehose.DescribeDeliveryStreamInput{
 				DeliveryStreamName: aws.String(name),
 			})
+			failures.add("DescribeDeliveryStream", descErr)
 			if descErr != nil {
 				continue
 			}
@@ -160,7 +163,7 @@ func (c *KinesisCollector) Collect(ctx context.Context, region string) ([]Resour
 		}
 	}
 
-	return resources, nil
+	return resources, failures.err()
 }
 
 // GetColumns returns the CSV column definitions for Kinesis.

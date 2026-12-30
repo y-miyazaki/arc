@@ -60,7 +60,7 @@ func (c *LambdaCollector) Collect(ctx context.Context, region string) ([]Resourc
 	for paginator.HasMorePages() {
 		page, err := paginator.NextPage(ctx)
 		if err != nil {
-			return nil, fmt.Errorf("failed to list functions: %w", err)
+			return resources, fmt.Errorf("failed to list functions: %w", err)
 		}
 
 		for i := range page.Functions {

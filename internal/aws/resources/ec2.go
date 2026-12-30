@@ -57,6 +57,7 @@ func (c *EC2Collector) Collect(ctx context.Context, region string) ([]Resource, 
 	}
 
 	// Initialize data structures for collecting resources
+	var failures collectFailures
 	var resources []Resource
 	var instances []types.Instance
 	vpcIDs := make(map[string]bool)
@@ -67,7 +68,7 @@ func (c *EC2Collector) Collect(ctx context.Context, region string) ([]Resource, 
 	for paginator.HasMorePages() {
 		page, err := paginator.NextPage(ctx)
 		if err != nil {
-			return nil, fmt.Errorf("failed to describe instances: %w", err)
+			return resources, failures.with(fmt.Errorf("failed to describe instances: %w", err))
 		}
 
 		// Collect VPC and subnet IDs for name resolution
@@ -97,6 +98,7 @@ func (c *EC2Collector) Collect(ctx context.Context, region string) ([]Resource, 
 		vpcOut, err := svc.DescribeVpcs(ctx, &ec2.DescribeVpcsInput{
 			VpcIds: ids,
 		})
+		failures.add("DescribeVpcs", err)
 		if err == nil {
 			for i := range vpcOut.Vpcs {
 				vpc := &vpcOut.Vpcs[i]
@@ -120,6 +122,7 @@ func (c *EC2Collector) Collect(ctx context.Context, region string) ([]Resource, 
 		subnetOut, err := svc.DescribeSubnets(ctx, &ec2.DescribeSubnetsInput{
 			SubnetIds: ids,
 		})
+		failures.add("DescribeSubnets", err)
 		if err == nil {
 			for i := range subnetOut.Subnets {
 				subnet := &subnetOut.Subnets[i]
@@ -160,7 +163,7 @@ func (c *EC2Collector) Collect(ctx context.Context, region string) ([]Resource, 
 		}))
 	}
 
-	return resources, nil
+	return resources, failures.err()
 }
 
 // GetColumns returns the CSV columns for the collector.

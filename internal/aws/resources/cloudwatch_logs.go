@@ -7,6 +7,7 @@ import (
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/cloudwatchlogs"
+	logstypes "github.com/aws/aws-sdk-go-v2/service/cloudwatchlogs/types"
 	"github.com/y-miyazaki/arc/internal/aws/helpers"
 )
 
@@ -53,19 +54,20 @@ func (c *CloudWatchLogsCollector) Collect(ctx context.Context, region string) ([
 		return nil, fmt.Errorf("%w: %s", ErrNoClientForRegion, region)
 	}
 
+	var failures collectFailures
 	var resources []Resource
 
 	// Get all KMS keys to resolve names efficiently
 	kmsMap, err := c.nameResolver.GetAllKMSKeys(ctx, region)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get KMS keys: %w", err)
+		return resources, failures.with(fmt.Errorf("failed to get KMS keys: %w", err))
 	}
 
 	paginator := cloudwatchlogs.NewDescribeLogGroupsPaginator(svc, &cloudwatchlogs.DescribeLogGroupsInput{})
 	for paginator.HasMorePages() {
 		page, pageErr := paginator.NextPage(ctx)
 		if pageErr != nil {
-			return nil, fmt.Errorf("failed to describe log groups: %w", pageErr)
+			return resources, failures.with(fmt.Errorf("failed to describe log groups: %w", pageErr))
 		}
 
 		for i := range page.LogGroups {
@@ -76,18 +78,24 @@ func (c *CloudWatchLogsCollector) Collect(ctx context.Context, region string) ([
 				creationTime = t.Format(time.RFC3339)
 			}
 
+			// Only the Standard class supports metric and subscription filters
+			hasFilters := lg.LogGroupClass == "" || lg.LogGroupClass == logstypes.LogGroupClassStandard
+
 			// Get metric filters for this log group
 			var metricFilters []string
 			metricFiltersPaginator := cloudwatchlogs.NewDescribeMetricFiltersPaginator(svc, &cloudwatchlogs.DescribeMetricFiltersInput{
 				LogGroupName: lg.LogGroupName,
 			})
-			for metricFiltersPaginator.HasMorePages() {
+			for hasFilters && metricFiltersPaginator.HasMorePages() {
 				mfPage, mfErr := metricFiltersPaginator.NextPage(ctx)
-				if mfErr == nil {
-					for j := range mfPage.MetricFilters {
-						if mfPage.MetricFilters[j].FilterName != nil {
-							metricFilters = append(metricFilters, *mfPage.MetricFilters[j].FilterName)
-						}
+				failures.add("DescribeMetricFilters", mfErr)
+				if mfErr != nil {
+					// A failed NextPage does not advance, so retrying would loop forever
+					break
+				}
+				for j := range mfPage.MetricFilters {
+					if mfPage.MetricFilters[j].FilterName != nil {
+						metricFilters = append(metricFilters, *mfPage.MetricFilters[j].FilterName)
 					}
 				}
 			}
@@ -97,13 +105,16 @@ func (c *CloudWatchLogsCollector) Collect(ctx context.Context, region string) ([
 			subscriptionFiltersPaginator := cloudwatchlogs.NewDescribeSubscriptionFiltersPaginator(svc, &cloudwatchlogs.DescribeSubscriptionFiltersInput{
 				LogGroupName: lg.LogGroupName,
 			})
-			for subscriptionFiltersPaginator.HasMorePages() {
+			for hasFilters && subscriptionFiltersPaginator.HasMorePages() {
 				sfPage, sfErr := subscriptionFiltersPaginator.NextPage(ctx)
-				if sfErr == nil {
-					for j := range sfPage.SubscriptionFilters {
-						if sfPage.SubscriptionFilters[j].FilterName != nil {
-							subscriptionFilters = append(subscriptionFilters, *sfPage.SubscriptionFilters[j].FilterName)
-						}
+				failures.add("DescribeSubscriptionFilters", sfErr)
+				if sfErr != nil {
+					// A failed NextPage does not advance, so retrying would loop forever
+					break
+				}
+				for j := range sfPage.SubscriptionFilters {
+					if sfPage.SubscriptionFilters[j].FilterName != nil {
+						subscriptionFilters = append(subscriptionFilters, *sfPage.SubscriptionFilters[j].FilterName)
 					}
 				}
 			}
@@ -126,7 +137,7 @@ func (c *CloudWatchLogsCollector) Collect(ctx context.Context, region string) ([
 		}
 	}
 
-	return resources, nil
+	return resources, failures.err()
 }
 
 // GetColumns returns the CSV columns for the collector.

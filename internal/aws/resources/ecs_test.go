@@ -194,6 +194,7 @@ func TestECSCollector_collectScheduledTasks_ListRulesError(t *testing.T) {
 		eventbridge.NewFromConfig(cfg),
 		"us-east-1",
 		map[string]*ecstypes.TaskDefinition{},
+		&collectFailures{},
 	)
 
 	require.Error(t, err)
@@ -239,6 +240,7 @@ func TestECSCollector_collectScheduledTasks_Success(t *testing.T) {
 		eventbridge.NewFromConfig(cfg),
 		"us-east-1",
 		map[string]*ecstypes.TaskDefinition{},
+		&collectFailures{},
 	)
 
 	require.NoError(t, err)
@@ -269,6 +271,7 @@ func TestECSCollector_collectClustersAndServices_ListClustersError(t *testing.T)
 		"us-east-1",
 		map[string][]Resource{},
 		map[string]*ecstypes.TaskDefinition{},
+		&collectFailures{},
 	)
 
 	require.Error(t, err)
@@ -308,6 +311,7 @@ func TestECSCollector_collectClustersAndServices_DescribeClustersError(t *testin
 		"us-east-1",
 		map[string][]Resource{},
 		map[string]*ecstypes.TaskDefinition{},
+		&collectFailures{},
 	)
 
 	require.Error(t, err)
@@ -364,6 +368,7 @@ func TestECSCollector_collectClustersAndServices_Success(t *testing.T) {
 		"us-east-1",
 		scheduled,
 		map[string]*ecstypes.TaskDefinition{},
+		&collectFailures{},
 	)
 
 	require.NoError(t, err)
@@ -390,6 +395,7 @@ func TestECSCollector_collectTaskDefinitions_ListError(t *testing.T) {
 		ecs.NewFromConfig(cfg),
 		"us-east-1",
 		map[string]*ecstypes.TaskDefinition{},
+		&collectFailures{},
 	)
 
 	require.Error(t, err)
@@ -420,6 +426,7 @@ func TestECSCollector_collectServices_EmptyServiceArns(t *testing.T) {
 		"us-east-1",
 		"arn:aws:ecs:us-east-1:123456789012:cluster/test",
 		map[string]*ecstypes.TaskDefinition{},
+		&collectFailures{},
 	)
 
 	assert.Empty(t, resources)
@@ -453,6 +460,7 @@ func TestECSCollector_collectServices_ListServicesErrorStops(t *testing.T) {
 		"us-east-1",
 		"arn:aws:ecs:us-east-1:123456789012:cluster/test",
 		map[string]*ecstypes.TaskDefinition{},
+		&collectFailures{},
 	)
 
 	assert.Empty(t, resources)
@@ -507,6 +515,7 @@ func TestECSCollector_collectServices_WithTaskRole(t *testing.T) {
 		"us-east-1",
 		"arn:aws:ecs:us-east-1:123456789012:cluster/test",
 		map[string]*ecstypes.TaskDefinition{},
+		&collectFailures{},
 	)
 
 	if assert.Len(t, resources, 1) {
@@ -613,7 +622,7 @@ func TestECSCollector_collectTaskDefinitions_Success(t *testing.T) {
 
 	collector := &ECSCollector{}
 	cache := map[string]*ecstypes.TaskDefinition{}
-	resources, err := collector.collectTaskDefinitions(context.Background(), ecs.NewFromConfig(cfg), "us-east-1", cache)
+	resources, err := collector.collectTaskDefinitions(context.Background(), ecs.NewFromConfig(cfg), "us-east-1", cache, &collectFailures{})
 
 	require.NoError(t, err)
 	require.Len(t, resources, 2)

@@ -52,6 +52,7 @@ func (c *ACMCollector) Collect(ctx context.Context, region string) ([]Resource, 
 		return nil, fmt.Errorf("%w: %s", ErrNoClientForRegion, region)
 	}
 
+	var failures collectFailures
 	var resources []Resource
 
 	// List Certificates
@@ -59,7 +60,7 @@ func (c *ACMCollector) Collect(ctx context.Context, region string) ([]Resource, 
 	for paginator.HasMorePages() {
 		page, err := paginator.NextPage(ctx)
 		if err != nil {
-			return nil, fmt.Errorf("failed to list certificates: %w", err)
+			return resources, failures.with(fmt.Errorf("failed to list certificates: %w", err))
 		}
 
 		for i := range page.CertificateSummaryList {
@@ -68,10 +69,8 @@ func (c *ACMCollector) Collect(ctx context.Context, region string) ([]Resource, 
 			details, describeErr := svc.DescribeCertificate(ctx, &acm.DescribeCertificateInput{
 				CertificateArn: certSummary.CertificateArn,
 			})
+			failures.add("DescribeCertificate", describeErr)
 			if describeErr != nil {
-				// Log error but continue? For now, return error or maybe skip
-				// In a real app, we might want to log and continue.
-				// For this sample, let's just log and continue (simulated by appending error to a list or just skipping)
 				continue
 			}
 
@@ -97,7 +96,7 @@ func (c *ACMCollector) Collect(ctx context.Context, region string) ([]Resource, 
 		}
 	}
 
-	return resources, nil
+	return resources, failures.err()
 }
 
 // GetColumns returns the CSV columns for the collector.

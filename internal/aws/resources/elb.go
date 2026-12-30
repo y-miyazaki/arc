@@ -7,6 +7,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/ec2"
 	"github.com/aws/aws-sdk-go-v2/service/elasticloadbalancingv2"
+	elbtypes "github.com/aws/aws-sdk-go-v2/service/elasticloadbalancingv2/types"
 	"github.com/aws/aws-sdk-go-v2/service/wafv2"
 	"github.com/y-miyazaki/arc/internal/aws/helpers"
 )
@@ -86,13 +87,14 @@ func (c *ELBCollector) Collect(ctx context.Context, region string) ([]Resource, 
 		return nil, fmt.Errorf("%w: %s (EC2)", ErrNoClientForRegion, region)
 	}
 
+	var failures collectFailures
 	var resources []Resource
 	var loadBalancers []elasticloadbalancingv2.DescribeLoadBalancersOutput
 
 	// Get all security groups to resolve names efficiently
 	sgNames, err := c.nameResolver.GetAllSecurityGroups(ctx, region)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get security groups: %w", err)
+		return resources, failures.with(fmt.Errorf("failed to get security groups: %w", err))
 	}
 
 	// Describe Load Balancers - fetch all load balancers in the region
@@ -100,7 +102,7 @@ func (c *ELBCollector) Collect(ctx context.Context, region string) ([]Resource, 
 	for paginator.HasMorePages() {
 		page, pageErr := paginator.NextPage(ctx)
 		if pageErr != nil {
-			return nil, fmt.Errorf("failed to describe load balancers: %w", pageErr)
+			return resources, failures.with(fmt.Errorf("failed to describe load balancers: %w", pageErr))
 		}
 		loadBalancers = append(loadBalancers, *page)
 	}
@@ -125,6 +127,7 @@ func (c *ELBCollector) Collect(ctx context.Context, region string) ([]Resource, 
 			ids = append(ids, id)
 		}
 		vpcOut, vpcErr := ec2Svc.DescribeVpcs(ctx, &ec2.DescribeVpcsInput{VpcIds: ids})
+		failures.add("DescribeVpcs", vpcErr)
 		if vpcErr == nil {
 			for i := range vpcOut.Vpcs {
 				vpc := &vpcOut.Vpcs[i]
@@ -157,12 +160,16 @@ func (c *ELBCollector) Collect(ctx context.Context, region string) ([]Resource, 
 			}
 
 			// WAF Association - check if load balancer has WAF protection
+			// (only an Application Load Balancer can have a web ACL; the API rejects the other types)
 			var lbWAF *string
-			wafOut, wafErr := wafSvc.GetWebACLForResource(ctx, &wafv2.GetWebACLForResourceInput{
-				ResourceArn: lb.LoadBalancerArn,
-			})
-			if wafErr == nil && wafOut.WebACL != nil {
-				lbWAF = wafOut.WebACL.ARN
+			if lb.Type == elbtypes.LoadBalancerTypeEnumApplication {
+				wafOut, wafErr := wafSvc.GetWebACLForResource(ctx, &wafv2.GetWebACLForResourceInput{
+					ResourceArn: lb.LoadBalancerArn,
+				})
+				failures.add("GetWebACLForResource", wafErr)
+				if wafErr == nil && wafOut.WebACL != nil {
+					lbWAF = wafOut.WebACL.ARN
+				}
 			}
 
 			// Get load balancer state code with nil check
@@ -197,6 +204,7 @@ func (c *ELBCollector) Collect(ctx context.Context, region string) ([]Resource, 
 			var tgPage *elasticloadbalancingv2.DescribeTargetGroupsOutput
 			for tgPaginator.HasMorePages() {
 				tgPage, err = tgPaginator.NextPage(ctx)
+				failures.add("DescribeTargetGroups", err)
 				if err != nil {
 					// A failed NextPage does not advance, so retrying would loop forever
 					break
@@ -228,6 +236,7 @@ func (c *ELBCollector) Collect(ctx context.Context, region string) ([]Resource, 
 			var lsPage *elasticloadbalancingv2.DescribeListenersOutput
 			for lsPaginator.HasMorePages() {
 				lsPage, err = lsPaginator.NextPage(ctx)
+				failures.add("DescribeListeners", err)
 				if err != nil {
 					// A failed NextPage does not advance, so retrying would loop forever
 					break
@@ -254,7 +263,7 @@ func (c *ELBCollector) Collect(ctx context.Context, region string) ([]Resource, 
 		}
 	}
 
-	return resources, nil
+	return resources, failures.err()
 }
 
 // GetColumns returns the CSV columns for the collector.

@@ -55,7 +55,7 @@ func (c *IAMRoleCollector) Collect(ctx context.Context, region string) ([]Resour
 	for rolePaginator.HasMorePages() {
 		page, err := rolePaginator.NextPage(ctx)
 		if err != nil {
-			return nil, fmt.Errorf("failed to list roles: %w", err)
+			return resources, fmt.Errorf("failed to list roles: %w", err)
 		}
 		for i := range page.Roles {
 			role := &page.Roles[i]
@@ -68,7 +68,7 @@ func (c *IAMRoleCollector) Collect(ctx context.Context, region string) ([]Resour
 			for policyPaginator.HasMorePages() {
 				policyPage, policyErr := policyPaginator.NextPage(ctx)
 				if policyErr != nil {
-					return nil, fmt.Errorf("failed to list attached policies for role %s: %w", *role.RoleName, policyErr)
+					return resources, fmt.Errorf("failed to list attached policies for role %s: %w", *role.RoleName, policyErr)
 				}
 				for _, policy := range policyPage.AttachedPolicies {
 					attachedPolicies = append(attachedPolicies, *policy.PolicyArn)

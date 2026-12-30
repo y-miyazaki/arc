@@ -44,6 +44,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/sts v1.57.2
 	github.com/aws/aws-sdk-go-v2/service/transfer v1.88.2
 	github.com/aws/aws-sdk-go-v2/service/wafv2 v1.91.2
+	github.com/aws/smithy-go v1.31.2
 	github.com/stretchr/testify v1.12.1
 	github.com/urfave/cli/v3 v3.16.1
 	github.com/y-miyazaki/go-common v0.11.4
@@ -65,7 +66,6 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/signin v1.16.2 // indirect
 	github.com/aws/aws-sdk-go-v2/service/sso v1.41.2 // indirect
 	github.com/aws/aws-sdk-go-v2/service/ssooidc v1.46.2 // indirect
-	github.com/aws/smithy-go v1.31.2 // indirect
 	github.com/sirupsen/logrus v1.10.2 // indirect
 	go.uber.org/multierr v1.11.0 // indirect
 	go.uber.org/zap v1.28.0 // indirect

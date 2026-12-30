@@ -60,21 +60,22 @@ func (c *WAFCollector) Collect(ctx context.Context, region string) ([]Resource, 
 		return nil, fmt.Errorf("%w: %s", ErrNoClientForRegion, region)
 	}
 
+	var failures collectFailures
 	var resources []Resource
 
 	// 1. Regional WAFs
-	if err := c.collectScope(ctx, svc, nil, region, types.ScopeRegional, &resources); err != nil {
-		return nil, fmt.Errorf("failed to collect regional WAFs: %w", err)
+	if err := c.collectScope(ctx, svc, nil, region, types.ScopeRegional, &resources, &failures); err != nil {
+		return resources, failures.with(fmt.Errorf("failed to collect regional WAFs: %w", err))
 	}
 
 	// 2. CloudFront WAFs (Global) - only collect in us-east-1
 	if region == "us-east-1" {
-		if err := c.collectScope(ctx, svc, c.cfClient, "Global", types.ScopeCloudfront, &resources); err != nil {
-			return nil, fmt.Errorf("failed to collect global WAFs: %w", err)
+		if err := c.collectScope(ctx, svc, c.cfClient, "Global", types.ScopeCloudfront, &resources, &failures); err != nil {
+			return resources, failures.with(fmt.Errorf("failed to collect global WAFs: %w", err))
 		}
 	}
 
-	return resources, nil
+	return resources, failures.err()
 }
 
 // GetColumns returns the CSV columns for the collector.
@@ -103,7 +104,7 @@ func (*WAFCollector) ShouldSort() bool {
 	return true
 }
 
-func (*WAFCollector) collectScope(ctx context.Context, svc *wafv2.Client, cfSvc *cloudfront.Client, regionDesc string, scope types.Scope, resources *[]Resource) error {
+func (*WAFCollector) collectScope(ctx context.Context, svc *wafv2.Client, cfSvc *cloudfront.Client, regionDesc string, scope types.Scope, resources *[]Resource, failures *collectFailures) error {
 	var nextMarker *string
 	for {
 		out, err := svc.ListWebACLs(ctx, &wafv2.ListWebACLsInput{
@@ -122,6 +123,7 @@ func (*WAFCollector) collectScope(ctx context.Context, svc *wafv2.Client, cfSvc 
 				Name:  summary.Name,
 				Scope: scope,
 			})
+			failures.add("GetWebACL", detailErr)
 			if detailErr != nil {
 				continue
 			}
@@ -146,6 +148,7 @@ func (*WAFCollector) collectScope(ctx context.Context, svc *wafv2.Client, cfSvc 
 						WebACLArn:    summary.ARN,
 						ResourceType: rt,
 					})
+					failures.add("ListResourcesForWebACL", resErr)
 					if resErr == nil {
 						associated = append(associated, resOut.ResourceArns...)
 					}
@@ -154,6 +157,7 @@ func (*WAFCollector) collectScope(ctx context.Context, svc *wafv2.Client, cfSvc 
 				cfOut, cfErr := cfSvc.ListDistributionsByWebACLId(ctx, &cloudfront.ListDistributionsByWebACLIdInput{
 					WebACLId: summary.ARN,
 				})
+				failures.add("ListDistributionsByWebACLId", cfErr)
 				if cfErr == nil && cfOut.DistributionList != nil {
 					for k := range cfOut.DistributionList.Items {
 						item := &cfOut.DistributionList.Items[k]
@@ -167,6 +171,7 @@ func (*WAFCollector) collectScope(ctx context.Context, svc *wafv2.Client, cfSvc 
 			logOut, logErr := svc.GetLoggingConfiguration(ctx, &wafv2.GetLoggingConfigurationInput{
 				ResourceArn: summary.ARN,
 			})
+			failures.add("GetLoggingConfiguration", logErr)
 			if logErr == nil && logOut.LoggingConfiguration != nil {
 				logging = append(logging, logOut.LoggingConfiguration.LogDestinationConfigs...)
 			}

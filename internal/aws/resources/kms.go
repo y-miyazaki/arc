@@ -52,6 +52,7 @@ func (c *KMSCollector) Collect(ctx context.Context, region string) ([]Resource, 
 		return nil, fmt.Errorf("%w: %s", ErrNoClientForRegion, region)
 	}
 
+	var failures collectFailures
 	var resources []Resource
 
 	// List all KMS keys
@@ -59,7 +60,7 @@ func (c *KMSCollector) Collect(ctx context.Context, region string) ([]Resource, 
 	for listPaginator.HasMorePages() {
 		listPage, err := listPaginator.NextPage(ctx)
 		if err != nil {
-			return nil, fmt.Errorf("failed to list KMS keys: %w", err)
+			return resources, failures.with(fmt.Errorf("failed to list KMS keys: %w", err))
 		}
 
 		for i := range listPage.Keys {
@@ -70,8 +71,8 @@ func (c *KMSCollector) Collect(ctx context.Context, region string) ([]Resource, 
 			describeOut, err = svc.DescribeKey(ctx, &kms.DescribeKeyInput{
 				KeyId: key.KeyId,
 			})
+			failures.add("DescribeKey", err)
 			if err != nil {
-				// Skip keys that cannot be described (e.g., deleted keys)
 				continue
 			}
 
@@ -83,6 +84,7 @@ func (c *KMSCollector) Collect(ctx context.Context, region string) ([]Resource, 
 			aliasesOut, err = svc.ListAliases(ctx, &kms.ListAliasesInput{
 				KeyId: key.KeyId,
 			})
+			failures.add("ListAliases", err)
 			if err == nil && aliasesOut != nil && len(aliasesOut.Aliases) > 0 {
 				keyName = *aliasesOut.Aliases[0].AliasName
 			} else {
@@ -105,7 +107,7 @@ func (c *KMSCollector) Collect(ctx context.Context, region string) ([]Resource, 
 		}
 	}
 
-	return resources, nil
+	return resources, failures.err()
 }
 
 // GetColumns returns the CSV column definitions for KMS keys.

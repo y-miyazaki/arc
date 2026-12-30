@@ -172,7 +172,7 @@ func TestWAFCollector_collectScope_ListWebACLsError(t *testing.T) {
 	cancel()
 
 	resources := make([]Resource, 0)
-	err := collector.collectScope(ctx, client, nil, "us-east-1", waftypes.ScopeRegional, &resources)
+	err := collector.collectScope(ctx, client, nil, "us-east-1", waftypes.ScopeRegional, &resources, &collectFailures{})
 
 	require.Error(t, err)
 	assert.ErrorContains(t, err, "failed to list web ACLs")

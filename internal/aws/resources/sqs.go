@@ -49,6 +49,7 @@ func (c *SQSCollector) Collect(ctx context.Context, region string) ([]Resource, 
 		return nil, fmt.Errorf("%w: %s", ErrNoSQSClient, region)
 	}
 
+	var failures collectFailures
 	var resources []Resource
 
 	// List queues
@@ -56,7 +57,7 @@ func (c *SQSCollector) Collect(ctx context.Context, region string) ([]Resource, 
 	for paginator.HasMorePages() {
 		page, err := paginator.NextPage(ctx)
 		if err != nil {
-			return nil, fmt.Errorf("failed to list SQS queues: %w", err)
+			return resources, failures.with(fmt.Errorf("failed to list SQS queues: %w", err))
 		}
 
 		for _, qURL := range page.QueueUrls {
@@ -74,6 +75,7 @@ func (c *SQSCollector) Collect(ctx context.Context, region string) ([]Resource, 
 					types.QueueAttributeNameAll,
 				},
 			})
+			failures.add("GetQueueAttributes", err)
 			if err != nil {
 				continue
 			}
@@ -101,7 +103,7 @@ func (c *SQSCollector) Collect(ctx context.Context, region string) ([]Resource, 
 		}
 	}
 
-	return resources, nil
+	return resources, failures.err()
 }
 
 // GetColumns returns the CSV column definitions for SQS queues.

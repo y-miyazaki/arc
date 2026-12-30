@@ -53,12 +53,13 @@ func (c *DynamoDBCollector) Collect(ctx context.Context, region string) ([]Resou
 		return nil, fmt.Errorf("%w: %s", ErrNoClientForRegion, region)
 	}
 
+	var failures collectFailures
 	var resources []Resource
 
 	// Get all KMS keys to resolve names efficiently
 	kmsMap, err := c.nameResolver.GetAllKMSKeys(ctx, region)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get KMS keys: %w", err)
+		return resources, failures.with(fmt.Errorf("failed to get KMS keys: %w", err))
 	}
 
 	// List Tables
@@ -66,7 +67,7 @@ func (c *DynamoDBCollector) Collect(ctx context.Context, region string) ([]Resou
 	for paginator.HasMorePages() {
 		page, pageErr := paginator.NextPage(ctx)
 		if pageErr != nil {
-			return nil, fmt.Errorf("failed to list tables: %w", pageErr)
+			return resources, failures.with(fmt.Errorf("failed to list tables: %w", pageErr))
 		}
 
 		for _, tableName := range page.TableNames {
@@ -74,21 +75,23 @@ func (c *DynamoDBCollector) Collect(ctx context.Context, region string) ([]Resou
 			tableOut, tableErr := svc.DescribeTable(ctx, &dynamodb.DescribeTableInput{
 				TableName: aws.String(tableName),
 			})
+			failures.add("DescribeTable", tableErr)
 			if tableErr != nil {
-				// If table is not found (deleted during collection), skip it
 				continue
 			}
 			table := tableOut.Table
 
 			// Describe Continuous Backups (PITR)
-			pitrOut, _ := svc.DescribeContinuousBackups(ctx, &dynamodb.DescribeContinuousBackupsInput{
+			pitrOut, pitrErr := svc.DescribeContinuousBackups(ctx, &dynamodb.DescribeContinuousBackupsInput{
 				TableName: aws.String(tableName),
 			})
+			failures.add("DescribeContinuousBackups", pitrErr)
 
 			// Describe TTL
-			ttlOut, _ := svc.DescribeTimeToLive(ctx, &dynamodb.DescribeTimeToLiveInput{
+			ttlOut, ttlErr := svc.DescribeTimeToLive(ctx, &dynamodb.DescribeTimeToLiveInput{
 				TableName: aws.String(tableName),
 			})
+			failures.add("DescribeTimeToLive", ttlErr)
 
 			// Attribute Definitions
 			var attrDefs []string
@@ -169,7 +172,7 @@ func (c *DynamoDBCollector) Collect(ctx context.Context, region string) ([]Resou
 		}
 	}
 
-	return resources, nil
+	return resources, failures.err()
 }
 
 // GetColumns returns the CSV columns for the collector.

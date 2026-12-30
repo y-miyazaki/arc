@@ -52,12 +52,13 @@ func (c *ElastiCacheCollector) Collect(ctx context.Context, region string) ([]Re
 		return nil, fmt.Errorf("%w: %s", ErrNoClientForRegion, region)
 	}
 
+	var failures collectFailures
 	var resources []Resource
 
 	// Get all security groups to resolve names efficiently
 	sgMap, err := c.nameResolver.GetAllSecurityGroups(ctx, region)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get security groups: %w", err)
+		return resources, failures.with(fmt.Errorf("failed to get security groups: %w", err))
 	}
 
 	// Describe Replication Groups
@@ -66,7 +67,7 @@ func (c *ElastiCacheCollector) Collect(ctx context.Context, region string) ([]Re
 	for rgPaginator.HasMorePages() {
 		page, pageErr := rgPaginator.NextPage(ctx)
 		if pageErr != nil {
-			return nil, fmt.Errorf("failed to describe replication groups: %w", pageErr)
+			return resources, failures.with(fmt.Errorf("failed to describe replication groups: %w", pageErr))
 		}
 		for i := range page.ReplicationGroups {
 			rg := &page.ReplicationGroups[i]
@@ -117,7 +118,7 @@ func (c *ElastiCacheCollector) Collect(ctx context.Context, region string) ([]Re
 	for rgPaginator2 := elasticache.NewDescribeReplicationGroupsPaginator(svc, &elasticache.DescribeReplicationGroupsInput{}); rgPaginator2.HasMorePages(); {
 		page, pageErr := rgPaginator2.NextPage(ctx)
 		if pageErr != nil {
-			return nil, fmt.Errorf("failed to describe replication groups for clusters: %w", pageErr)
+			return resources, failures.with(fmt.Errorf("failed to describe replication groups for clusters: %w", pageErr))
 		}
 		for i := range page.ReplicationGroups {
 			rg := &page.ReplicationGroups[i]
@@ -127,6 +128,7 @@ func (c *ElastiCacheCollector) Collect(ctx context.Context, region string) ([]Re
 			ccPaginator := elasticache.NewDescribeCacheClustersPaginator(svc, &elasticache.DescribeCacheClustersInput{})
 			for ccPaginator.HasMorePages() {
 				ccPage, ccErr := ccPaginator.NextPage(ctx)
+				failures.add("DescribeCacheClusters", ccErr)
 				if ccErr != nil {
 					// A failed NextPage does not advance, so retrying would loop forever
 					break
@@ -194,7 +196,7 @@ func (c *ElastiCacheCollector) Collect(ctx context.Context, region string) ([]Re
 	for ccPaginator.HasMorePages() {
 		page, pageErr := ccPaginator.NextPage(ctx)
 		if pageErr != nil {
-			return nil, fmt.Errorf("failed to describe cache clusters: %w", pageErr)
+			return resources, failures.with(fmt.Errorf("failed to describe cache clusters: %w", pageErr))
 		}
 
 		for i := range page.CacheClusters {
@@ -249,7 +251,7 @@ func (c *ElastiCacheCollector) Collect(ctx context.Context, region string) ([]Re
 		}
 	}
 
-	return resources, nil
+	return resources, failures.err()
 }
 
 // GetColumns returns the CSV columns for the collector.

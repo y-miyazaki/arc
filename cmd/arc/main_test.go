@@ -74,6 +74,7 @@ func TestSelectCollectors(t *testing.T) {
 type fakeCollector struct {
 	name        string
 	shouldError bool
+	partial     bool
 }
 
 type blockingCollector struct {
@@ -90,7 +91,11 @@ func (f *fakeCollector) Collect(ctx context.Context, region string) ([]resources
 	if f.shouldError {
 		return nil, fmt.Errorf("collector %s failed", f.name)
 	}
-	return []resources.Resource{{Category: f.name, Name: f.name + "-r", Region: region}}, nil
+	collected := []resources.Resource{{Category: f.name, Name: f.name + "-r", Region: region}}
+	if f.partial {
+		return collected, fmt.Errorf("collector %s failed in part", f.name)
+	}
+	return collected, nil
 }
 
 func (b *blockingCollector) Name() string { return b.name }
@@ -141,6 +146,18 @@ func TestCollectResources(t *testing.T) {
 			maxConcurrency:  2,
 			wantFailedKey:   "bad",
 			wantFailedCount: 2,
+		},
+		{
+			name: "keeps the resources of a partial failure",
+			collectors: map[string]resources.Collector{
+				"part": &fakeCollector{name: "part", partial: true},
+			},
+			regions:         []string{"r1", "r2"},
+			maxConcurrency:  2,
+			wantResultKeys:  []string{"part"},
+			wantFailedKey:   "part",
+			wantFailedCount: 2,
+			wantResCount:    2,
 		},
 		{
 			name: "merges resources from multiple regions",

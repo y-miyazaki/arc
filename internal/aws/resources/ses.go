@@ -41,6 +41,7 @@ func (c *SESCollector) Collect(ctx context.Context, region string) ([]Resource, 
 		return nil, fmt.Errorf("%w: %s", ErrNoClientForRegion, region)
 	}
 
+	var failures collectFailures
 	var resources []Resource
 
 	// SES provides identities (email domains and addresses). We'll list identities
@@ -49,7 +50,7 @@ func (c *SESCollector) Collect(ctx context.Context, region string) ([]Resource, 
 	for paginator.HasMorePages() {
 		page, err := paginator.NextPage(ctx)
 		if err != nil {
-			return nil, fmt.Errorf("failed to list SES identities: %w", err)
+			return resources, failures.with(fmt.Errorf("failed to list SES identities: %w", err))
 		}
 
 		for i := range page.EmailIdentities {
@@ -61,6 +62,7 @@ func (c *SESCollector) Collect(ctx context.Context, region string) ([]Resource, 
 			var verificationStatus, dkimStatus, mailFromDomain, mailFromDomainStatus, behaviorOnMXFailure, defaultConfigurationSet string
 			var dkimTokens []string
 
+			failures.add("GetEmailIdentity", identityErr)
 			if identityErr == nil {
 				// Verification status
 				if identityResp.VerifiedForSendingStatus {
@@ -117,7 +119,7 @@ func (c *SESCollector) Collect(ctx context.Context, region string) ([]Resource, 
 	// Configuration Sets
 	configResp, err := svc.ListConfigurationSets(ctx, &sesv2.ListConfigurationSetsInput{})
 	if err != nil {
-		return nil, fmt.Errorf("failed to list SES configuration sets: %w", err)
+		return resources, failures.with(fmt.Errorf("failed to list SES configuration sets: %w", err))
 	}
 
 	for _, configSetName := range configResp.ConfigurationSets {
@@ -127,6 +129,7 @@ func (c *SESCollector) Collect(ctx context.Context, region string) ([]Resource, 
 		detailResp, detailErr := svc.GetConfigurationSet(ctx, &sesv2.GetConfigurationSetInput{
 			ConfigurationSetName: &configSetName,
 		})
+		failures.add("GetConfigurationSet", detailErr)
 		if detailErr == nil {
 			if detailResp.SendingOptions != nil {
 				sendingEnabled = detailResp.SendingOptions.SendingEnabled
@@ -158,6 +161,7 @@ func (c *SESCollector) Collect(ctx context.Context, region string) ([]Resource, 
 			eventDestResp, eventDestErr := svc.GetConfigurationSetEventDestinations(ctx, &sesv2.GetConfigurationSetEventDestinationsInput{
 				ConfigurationSetName: &configSetName,
 			})
+			failures.add("GetConfigurationSetEventDestinations", eventDestErr)
 			if eventDestErr == nil && len(eventDestResp.EventDestinations) > 0 {
 				for i := range eventDestResp.EventDestinations {
 					dest := &eventDestResp.EventDestinations[i]
@@ -197,7 +201,7 @@ func (c *SESCollector) Collect(ctx context.Context, region string) ([]Resource, 
 		}
 	}
 
-	return resources, nil
+	return resources, failures.err()
 }
 
 // GetColumns returns the CSV columns for the collector.

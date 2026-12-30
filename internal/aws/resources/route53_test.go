@@ -153,7 +153,7 @@ func TestRoute53Collector_Collect_RecordSetErrorStops(t *testing.T) {
 
 	resources, err := collector.Collect(context.Background(), "us-east-1")
 
-	require.NoError(t, err)
+	require.ErrorContains(t, err, "ListResourceRecordSets failed")
 	assert.Len(t, resources, 1)
 	assert.Equal(t, int32(1), recordCalls.Load())
 }

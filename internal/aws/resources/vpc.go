@@ -62,7 +62,7 @@ func (c *VPCCollector) Collect(ctx context.Context, region string) ([]Resource, 
 	// Get all VPCs
 	vpcsOut, err := svc.DescribeVpcs(ctx, &ec2.DescribeVpcsInput{})
 	if err != nil {
-		return nil, fmt.Errorf("failed to describe vpcs: %w", err)
+		return resources, fmt.Errorf("failed to describe vpcs: %w", err)
 	}
 
 	for i := range vpcsOut.Vpcs {
@@ -86,7 +86,7 @@ func (c *VPCCollector) Collect(ctx context.Context, region string) ([]Resource, 
 			Filters: []types.Filter{{Name: aws.String("vpc-id"), Values: []string{aws.ToString(vpc.VpcId)}}},
 		})
 		if rtErr != nil {
-			return nil, fmt.Errorf("failed to describe route tables: %w", rtErr)
+			return resources, fmt.Errorf("failed to describe route tables: %w", rtErr)
 		}
 
 		// Build route table to IGW mapping for subnet classification
@@ -131,7 +131,7 @@ func (c *VPCCollector) Collect(ctx context.Context, region string) ([]Resource, 
 			Filters: []types.Filter{{Name: aws.String("vpc-id"), Values: []string{aws.ToString(vpc.VpcId)}}},
 		})
 		if subErr != nil {
-			return nil, fmt.Errorf("failed to describe subnets: %w", subErr)
+			return resources, fmt.Errorf("failed to describe subnets: %w", subErr)
 		}
 
 		var publicSubnets, privateSubnets []Resource
@@ -192,7 +192,7 @@ func (c *VPCCollector) Collect(ctx context.Context, region string) ([]Resource, 
 			Filters: []types.Filter{{Name: aws.String("attachment.vpc-id"), Values: []string{aws.ToString(vpc.VpcId)}}},
 		})
 		if igwErr != nil {
-			return nil, fmt.Errorf("failed to describe internet gateways: %w", igwErr)
+			return resources, fmt.Errorf("failed to describe internet gateways: %w", igwErr)
 		}
 
 		for j := range igwOut.InternetGateways {
@@ -215,7 +215,7 @@ func (c *VPCCollector) Collect(ctx context.Context, region string) ([]Resource, 
 			Filter: []types.Filter{{Name: aws.String("vpc-id"), Values: []string{aws.ToString(vpc.VpcId)}}},
 		})
 		if natErr != nil {
-			return nil, fmt.Errorf("failed to describe nat gateways: %w", natErr)
+			return resources, fmt.Errorf("failed to describe nat gateways: %w", natErr)
 		}
 
 		for j := range natOut.NatGateways {
@@ -253,7 +253,7 @@ func (c *VPCCollector) Collect(ctx context.Context, region string) ([]Resource, 
 			Filters: []types.Filter{{Name: aws.String("vpc-id"), Values: []string{aws.ToString(vpc.VpcId)}}},
 		})
 		if naclErr != nil {
-			return nil, fmt.Errorf("failed to describe network acls: %w", naclErr)
+			return resources, fmt.Errorf("failed to describe network acls: %w", naclErr)
 		}
 
 		for j := range naclOut.NetworkAcls {
@@ -294,7 +294,7 @@ func (c *VPCCollector) Collect(ctx context.Context, region string) ([]Resource, 
 			Filters: []types.Filter{{Name: aws.String("vpc-id"), Values: []string{aws.ToString(vpc.VpcId)}}},
 		})
 		if sgErr != nil {
-			return nil, fmt.Errorf("failed to describe security groups: %w", sgErr)
+			return resources, fmt.Errorf("failed to describe security groups: %w", sgErr)
 		}
 
 		for j := range sgOut.SecurityGroups {
@@ -345,7 +345,7 @@ func (c *VPCCollector) Collect(ctx context.Context, region string) ([]Resource, 
 			Filters: []types.Filter{{Name: aws.String("vpc-id"), Values: []string{aws.ToString(vpc.VpcId)}}},
 		})
 		if epErr != nil {
-			return nil, fmt.Errorf("failed to describe vpc endpoints: %w", epErr)
+			return resources, fmt.Errorf("failed to describe vpc endpoints: %w", epErr)
 		}
 
 		for j := range epOut.VpcEndpoints {

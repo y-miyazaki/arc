@@ -479,18 +479,18 @@ func TestNameResolver_GetCloudFrontPolicyNames_WithoutUsableClient(t *testing.T)
 
 	tests := []struct {
 		name string
-		call func(*NameResolver) string
+		call func(*NameResolver) (string, error)
 	}{
-		{name: "origin access control", call: func(r *NameResolver) string {
+		{name: "origin access control", call: func(r *NameResolver) (string, error) {
 			return r.GetOriginAccessControlName(ctx, "test-oac-id")
 		}},
-		{name: "cache policy", call: func(r *NameResolver) string {
+		{name: "cache policy", call: func(r *NameResolver) (string, error) {
 			return r.GetCachePolicyName(ctx, "test-policy-id")
 		}},
-		{name: "origin request policy", call: func(r *NameResolver) string {
+		{name: "origin request policy", call: func(r *NameResolver) (string, error) {
 			return r.GetOriginRequestPolicyName(ctx, "test-policy-id")
 		}},
-		{name: "response headers policy", call: func(r *NameResolver) string {
+		{name: "response headers policy", call: func(r *NameResolver) (string, error) {
 			return r.GetResponseHeadersPolicyName(ctx, "test-policy-id")
 		}},
 	}
@@ -498,7 +498,9 @@ func TestNameResolver_GetCloudFrontPolicyNames_WithoutUsableClient(t *testing.T)
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			// Shared NameResolver cache; omit t.Parallel() (TBL-06).
-			assert.Empty(t, tt.call(resolver))
+			name, callErr := tt.call(resolver)
+			require.Error(t, callErr)
+			assert.Empty(t, name)
 		})
 	}
 }
@@ -601,14 +603,14 @@ func TestNameResolver_GetCloudFrontPolicies_CacheHit(t *testing.T) {
 	tests := []struct {
 		name     string
 		cacheKey string
-		call     func(*NameResolver) string
+		call     func(*NameResolver) (string, error)
 	}{
-		{name: "origin access control", cacheKey: "oac:test-oac-id", call: func(r *NameResolver) string { return r.GetOriginAccessControlName(context.Background(), "test-oac-id") }},
-		{name: "cache policy", cacheKey: "cachepolicy:test-policy-id", call: func(r *NameResolver) string { return r.GetCachePolicyName(context.Background(), "test-policy-id") }},
-		{name: "origin request policy", cacheKey: "originrequestpolicy:test-policy-id", call: func(r *NameResolver) string {
+		{name: "origin access control", cacheKey: "oac:test-oac-id", call: func(r *NameResolver) (string, error) { return r.GetOriginAccessControlName(context.Background(), "test-oac-id") }},
+		{name: "cache policy", cacheKey: "cachepolicy:test-policy-id", call: func(r *NameResolver) (string, error) { return r.GetCachePolicyName(context.Background(), "test-policy-id") }},
+		{name: "origin request policy", cacheKey: "originrequestpolicy:test-policy-id", call: func(r *NameResolver) (string, error) {
 			return r.GetOriginRequestPolicyName(context.Background(), "test-policy-id")
 		}},
-		{name: "response headers policy", cacheKey: "responseheaderspolicy:test-policy-id", call: func(r *NameResolver) string {
+		{name: "response headers policy", cacheKey: "responseheaderspolicy:test-policy-id", call: func(r *NameResolver) (string, error) {
 			return r.GetResponseHeadersPolicyName(context.Background(), "test-policy-id")
 		}},
 	}
@@ -622,8 +624,9 @@ func TestNameResolver_GetCloudFrontPolicies_CacheHit(t *testing.T) {
 				},
 			}
 
-			result := tt.call(resolver)
+			result, err := tt.call(resolver)
 
+			require.NoError(t, err)
 			assert.Equal(t, "cached-name", result)
 		})
 	}
@@ -632,14 +635,14 @@ func TestNameResolver_GetCloudFrontPolicies_CacheHit(t *testing.T) {
 func TestNameResolver_GetCloudFrontPolicies_NoClient(t *testing.T) {
 	tests := []struct {
 		name string
-		call func(*NameResolver) string
+		call func(*NameResolver) (string, error)
 	}{
-		{name: "origin access control", call: func(r *NameResolver) string { return r.GetOriginAccessControlName(context.Background(), "test-oac-id") }},
-		{name: "cache policy", call: func(r *NameResolver) string { return r.GetCachePolicyName(context.Background(), "test-policy-id") }},
-		{name: "origin request policy", call: func(r *NameResolver) string {
+		{name: "origin access control", call: func(r *NameResolver) (string, error) { return r.GetOriginAccessControlName(context.Background(), "test-oac-id") }},
+		{name: "cache policy", call: func(r *NameResolver) (string, error) { return r.GetCachePolicyName(context.Background(), "test-policy-id") }},
+		{name: "origin request policy", call: func(r *NameResolver) (string, error) {
 			return r.GetOriginRequestPolicyName(context.Background(), "test-policy-id")
 		}},
-		{name: "response headers policy", call: func(r *NameResolver) string {
+		{name: "response headers policy", call: func(r *NameResolver) (string, error) {
 			return r.GetResponseHeadersPolicyName(context.Background(), "test-policy-id")
 		}},
 	}
@@ -651,8 +654,9 @@ func TestNameResolver_GetCloudFrontPolicies_NoClient(t *testing.T) {
 				cloudfrontCache:   make(map[string]string),
 			}
 
-			result := tt.call(resolver)
+			result, err := tt.call(resolver)
 
+			require.ErrorIs(t, err, ErrNoCloudFrontClient)
 			assert.Empty(t, result)
 		})
 	}

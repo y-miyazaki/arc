@@ -62,7 +62,7 @@ func (c *GlueCollector) Collect(ctx context.Context, region string) ([]Resource,
 	for dbPaginator.HasMorePages() {
 		page, err := dbPaginator.NextPage(ctx)
 		if err != nil {
-			return nil, fmt.Errorf("failed to get databases: %w", err)
+			return resources, fmt.Errorf("failed to get databases: %w", err)
 		}
 
 		for i := range page.DatabaseList {
@@ -85,7 +85,7 @@ func (c *GlueCollector) Collect(ctx context.Context, region string) ([]Resource,
 	for jobPaginator.HasMorePages() {
 		page, err := jobPaginator.NextPage(ctx)
 		if err != nil {
-			return nil, fmt.Errorf("failed to get jobs: %w", err)
+			return resources, fmt.Errorf("failed to get jobs: %w", err)
 		}
 
 		for i := range page.Jobs {

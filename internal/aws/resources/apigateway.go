@@ -68,6 +68,7 @@ func (c *APIGatewayCollector) Collect(ctx context.Context, region string) ([]Res
 		return nil, fmt.Errorf("%w: %s", ErrNoAPIGatewayV2Client, region)
 	}
 
+	var failures collectFailures
 	var resources []Resource
 
 	// 1. REST APIs (v1)
@@ -75,7 +76,7 @@ func (c *APIGatewayCollector) Collect(ctx context.Context, region string) ([]Res
 	for paginatorV1.HasMorePages() {
 		page, err := paginatorV1.NextPage(ctx)
 		if err != nil {
-			return nil, fmt.Errorf("failed to get REST APIs: %w", err)
+			return resources, failures.with(fmt.Errorf("failed to get REST APIs: %w", err))
 		}
 
 		for i := range page.Items {
@@ -86,6 +87,7 @@ func (c *APIGatewayCollector) Collect(ctx context.Context, region string) ([]Res
 			stages, stageErr := svcV1.GetStages(ctx, &apigateway.GetStagesInput{
 				RestApiId: api.Id,
 			})
+			failures.add("GetStages", stageErr)
 			if stageErr == nil {
 				for j := range stages.Item {
 					stage := &stages.Item[j]
@@ -129,6 +131,7 @@ func (c *APIGatewayCollector) Collect(ctx context.Context, region string) ([]Res
 			auths, authErr := svcV1.GetAuthorizers(ctx, &apigateway.GetAuthorizersInput{
 				RestApiId: api.Id,
 			})
+			failures.add("GetAuthorizers", authErr)
 			if authErr == nil {
 				for j := range auths.Items {
 					auth := &auths.Items[j]
@@ -161,6 +164,7 @@ func (c *APIGatewayCollector) Collect(ctx context.Context, region string) ([]Res
 		apisV2, err := svcV2.GetApis(ctx, &apigatewayv2.GetApisInput{
 			NextToken: nextToken,
 		})
+		failures.add("GetApis", err)
 		if err != nil {
 			break
 		}
@@ -190,6 +194,7 @@ func (c *APIGatewayCollector) Collect(ctx context.Context, region string) ([]Res
 					ApiId:     api.ApiId,
 					NextToken: authToken,
 				})
+				failures.add("GetAuthorizers", authErr)
 				if authErr != nil {
 					break
 				}
@@ -229,7 +234,7 @@ func (c *APIGatewayCollector) Collect(ctx context.Context, region string) ([]Res
 		nextToken = apisV2.NextToken
 	}
 
-	return resources, nil //nolint:nilerr
+	return resources, failures.err()
 }
 
 // GetColumns returns the CSV column definitions for API Gateway.

@@ -53,6 +53,7 @@ func (c *CloudFormationCollector) Collect(ctx context.Context, region string) ([
 		return nil, fmt.Errorf("%w: %s", ErrNoClientForRegion, region)
 	}
 
+	var failures collectFailures
 	var resources []Resource
 
 	// List Stacks
@@ -68,7 +69,7 @@ func (c *CloudFormationCollector) Collect(ctx context.Context, region string) ([
 	for stackPaginator.HasMorePages() {
 		page, err := stackPaginator.NextPage(ctx)
 		if err != nil {
-			return nil, fmt.Errorf("failed to list stacks: %w", err)
+			return resources, failures.with(fmt.Errorf("failed to list stacks: %w", err))
 		}
 
 		for i := range page.StackSummaries {
@@ -77,6 +78,7 @@ func (c *CloudFormationCollector) Collect(ctx context.Context, region string) ([
 			describeOut, descErr := svc.DescribeStacks(ctx, &cloudformation.DescribeStacksInput{
 				StackName: stackSummary.StackName,
 			})
+			failures.add("DescribeStacks", descErr)
 			if descErr != nil || len(describeOut.Stacks) == 0 {
 				continue
 			}
@@ -107,6 +109,7 @@ func (c *CloudFormationCollector) Collect(ctx context.Context, region string) ([
 			})
 			for resPaginator.HasMorePages() {
 				resPage, resErr := resPaginator.NextPage(ctx)
+				failures.add("ListStackResources", resErr)
 				if resErr != nil {
 					break
 				}
@@ -143,6 +146,7 @@ func (c *CloudFormationCollector) Collect(ctx context.Context, region string) ([
 	})
 	for ssPaginator.HasMorePages() {
 		page, err := ssPaginator.NextPage(ctx)
+		failures.add("ListStackSets", err)
 		if err != nil {
 			break
 		}
@@ -153,6 +157,7 @@ func (c *CloudFormationCollector) Collect(ctx context.Context, region string) ([
 			ssOut, ssErr := svc.DescribeStackSet(ctx, &cloudformation.DescribeStackSetInput{
 				StackSetName: ssSummary.StackSetName,
 			})
+			failures.add("DescribeStackSet", ssErr)
 			if ssErr != nil {
 				continue
 			}
@@ -183,7 +188,7 @@ func (c *CloudFormationCollector) Collect(ctx context.Context, region string) ([
 		}
 	}
 
-	return resources, nil //nolint:nilerr
+	return resources, failures.err()
 }
 
 // GetColumns returns the CSV columns for the collector.

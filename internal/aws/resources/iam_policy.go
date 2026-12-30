@@ -48,6 +48,7 @@ func (c *IAMPolicyCollector) Collect(ctx context.Context, region string) ([]Reso
 		return nil, nil
 	}
 
+	var failures collectFailures
 	var resources []Resource
 
 	// List Policies (Local scope only) - collect customer-managed policies
@@ -57,7 +58,7 @@ func (c *IAMPolicyCollector) Collect(ctx context.Context, region string) ([]Reso
 	for policyPaginator.HasMorePages() {
 		page, err := policyPaginator.NextPage(ctx)
 		if err != nil {
-			return nil, fmt.Errorf("failed to list policies: %w", err)
+			return resources, failures.with(fmt.Errorf("failed to list policies: %w", err))
 		}
 		for i := range page.Policies {
 			policy := &page.Policies[i]
@@ -69,6 +70,7 @@ func (c *IAMPolicyCollector) Collect(ctx context.Context, region string) ([]Reso
 					PolicyArn: policy.Arn,
 				}
 				getPolicyOutput, getErr := c.client.GetPolicy(ctx, getPolicyInput)
+				failures.add("GetPolicy", getErr)
 				if getErr == nil && getPolicyOutput.Policy != nil && getPolicyOutput.Policy.Description != nil {
 					description = *getPolicyOutput.Policy.Description
 				}
@@ -90,7 +92,7 @@ func (c *IAMPolicyCollector) Collect(ctx context.Context, region string) ([]Reso
 		}
 	}
 
-	return resources, nil
+	return resources, failures.err()
 }
 
 // GetColumns returns the CSV columns for the collector.

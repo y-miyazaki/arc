@@ -91,6 +91,7 @@ type Collector interface {
 - [ ] `ShouldSort()`: ソートが必要かどうかを返す
 - [ ] `GetColumns()`: CSVカラム定義を返す
 - [ ] `Collect()`: リソースを収集して返す（`cfg`パラメータは不要、DI済み）
+- [ ] 途中のAPI呼び出しの失敗を無視しない: `collectFailures`の`add("<API名>", err)`で記録し、最後に`return resources, failures.err()`で収集できた分と一緒に返す（存在しない・未設定を示すエラーは記録されない）
 
 #### 依存性注入パターン（Dependency Injection Pattern）
 
