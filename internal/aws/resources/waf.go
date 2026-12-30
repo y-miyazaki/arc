@@ -65,17 +65,17 @@ func (c *WAFCollector) Collect(ctx context.Context, region string) ([]Resource, 
 
 	// 1. Regional WAFs
 	if err := c.collectScope(ctx, svc, nil, region, types.ScopeRegional, &resources, &failures); err != nil {
-		return resources, failures.with(fmt.Errorf("failed to collect regional WAFs: %w", err))
+		return resources, failures.Wrap(fmt.Errorf("failed to collect regional WAFs: %w", err))
 	}
 
 	// 2. CloudFront WAFs (Global) - only collect in us-east-1
 	if region == "us-east-1" {
 		if err := c.collectScope(ctx, svc, c.cfClient, "Global", types.ScopeCloudfront, &resources, &failures); err != nil {
-			return resources, failures.with(fmt.Errorf("failed to collect global WAFs: %w", err))
+			return resources, failures.Wrap(fmt.Errorf("failed to collect global WAFs: %w", err))
 		}
 	}
 
-	return resources, failures.err()
+	return resources, failures.Wrap(nil)
 }
 
 // GetColumns returns the CSV columns for the collector.

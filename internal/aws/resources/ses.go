@@ -50,7 +50,7 @@ func (c *SESCollector) Collect(ctx context.Context, region string) ([]Resource, 
 	for paginator.HasMorePages() {
 		page, err := paginator.NextPage(ctx)
 		if err != nil {
-			return resources, failures.with(fmt.Errorf("failed to list SES identities: %w", err))
+			return resources, failures.Wrap(fmt.Errorf("failed to list SES identities: %w", err))
 		}
 
 		for i := range page.EmailIdentities {
@@ -119,7 +119,7 @@ func (c *SESCollector) Collect(ctx context.Context, region string) ([]Resource, 
 	// Configuration Sets
 	configResp, err := svc.ListConfigurationSets(ctx, &sesv2.ListConfigurationSetsInput{})
 	if err != nil {
-		return resources, failures.with(fmt.Errorf("failed to list SES configuration sets: %w", err))
+		return resources, failures.Wrap(fmt.Errorf("failed to list SES configuration sets: %w", err))
 	}
 
 	for _, configSetName := range configResp.ConfigurationSets {
@@ -201,7 +201,7 @@ func (c *SESCollector) Collect(ctx context.Context, region string) ([]Resource, 
 		}
 	}
 
-	return resources, failures.err()
+	return resources, failures.Wrap(nil)
 }
 
 // GetColumns returns the CSV columns for the collector.

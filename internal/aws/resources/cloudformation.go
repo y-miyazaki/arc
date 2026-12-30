@@ -69,7 +69,7 @@ func (c *CloudFormationCollector) Collect(ctx context.Context, region string) ([
 	for stackPaginator.HasMorePages() {
 		page, err := stackPaginator.NextPage(ctx)
 		if err != nil {
-			return resources, failures.with(fmt.Errorf("failed to list stacks: %w", err))
+			return resources, failures.Wrap(fmt.Errorf("failed to list stacks: %w", err))
 		}
 
 		for i := range page.StackSummaries {
@@ -188,7 +188,7 @@ func (c *CloudFormationCollector) Collect(ctx context.Context, region string) ([
 		}
 	}
 
-	return resources, failures.err()
+	return resources, failures.Wrap(nil)
 }
 
 // GetColumns returns the CSV columns for the collector.

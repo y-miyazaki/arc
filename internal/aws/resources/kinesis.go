@@ -81,7 +81,7 @@ func (c *KinesisCollector) Collect(ctx context.Context, region string) ([]Resour
 	for streamPaginator.HasMorePages() {
 		page, err := streamPaginator.NextPage(ctx)
 		if err != nil {
-			return resources, failures.with(fmt.Errorf("failed to list streams: %w", err))
+			return resources, failures.Wrap(fmt.Errorf("failed to list streams: %w", err))
 		}
 
 		for i := range page.StreamNames {
@@ -119,7 +119,7 @@ func (c *KinesisCollector) Collect(ctx context.Context, region string) ([]Resour
 			ExclusiveStartDeliveryStreamName: lastStreamName,
 		})
 		if err != nil {
-			return resources, failures.with(fmt.Errorf("failed to list delivery streams: %w", err))
+			return resources, failures.Wrap(fmt.Errorf("failed to list delivery streams: %w", err))
 		}
 
 		for _, name := range out.DeliveryStreamNames {
@@ -163,7 +163,7 @@ func (c *KinesisCollector) Collect(ctx context.Context, region string) ([]Resour
 		}
 	}
 
-	return resources, failures.err()
+	return resources, failures.Wrap(nil)
 }
 
 // GetColumns returns the CSV column definitions for Kinesis.

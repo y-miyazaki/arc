@@ -105,25 +105,25 @@ func (c *ECSCollector) Collect(ctx context.Context, region string) ([]Resource, 
 	// Collect scheduled tasks
 	scheduledTasks, err := c.collectScheduledTasks(ctx, ecsClient, ebClient, region, taskDefCache, &failures)
 	if err != nil {
-		return nil, failures.with(fmt.Errorf("failed to collect scheduled tasks: %w", err))
+		return nil, failures.Wrap(fmt.Errorf("failed to collect scheduled tasks: %w", err))
 	}
 
 	// Collect clusters and services
 	clusterResources, err := c.collectClustersAndServices(ctx, ecsClient, region, scheduledTasks, taskDefCache, &failures)
 	if err != nil {
-		return clusterResources, failures.with(fmt.Errorf("failed to collect clusters and services: %w", err))
+		return clusterResources, failures.Wrap(fmt.Errorf("failed to collect clusters and services: %w", err))
 	}
 
 	// Collect task definitions
 	taskDefResources, err := c.collectTaskDefinitions(ctx, ecsClient, region, taskDefCache, &failures)
 	if err != nil {
-		return clusterResources, failures.with(fmt.Errorf("failed to collect task definitions: %w", err))
+		return clusterResources, failures.Wrap(fmt.Errorf("failed to collect task definitions: %w", err))
 	}
 
 	allResources := make([]Resource, 0, len(clusterResources)+len(taskDefResources))
 	allResources = append(allResources, clusterResources...)
 	allResources = append(allResources, taskDefResources...)
-	return allResources, failures.err()
+	return allResources, failures.Wrap(nil)
 }
 
 // GetColumns returns the CSV columns for the collector.

@@ -57,7 +57,7 @@ func (c *Route53Collector) Collect(ctx context.Context, region string) ([]Resour
 	for paginator.HasMorePages() {
 		page, err := paginator.NextPage(ctx)
 		if err != nil {
-			return resources, failures.with(fmt.Errorf("failed to list hosted zones: %w", err))
+			return resources, failures.Wrap(fmt.Errorf("failed to list hosted zones: %w", err))
 		}
 
 		for i := range page.HostedZones {
@@ -135,7 +135,7 @@ func (c *Route53Collector) Collect(ctx context.Context, region string) ([]Resour
 		}
 	}
 
-	return resources, failures.err()
+	return resources, failures.Wrap(nil)
 }
 
 // GetColumns returns the CSV columns for the collector.

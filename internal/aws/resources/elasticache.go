@@ -58,7 +58,7 @@ func (c *ElastiCacheCollector) Collect(ctx context.Context, region string) ([]Re
 	// Get all security groups to resolve names efficiently
 	sgMap, err := c.nameResolver.GetAllSecurityGroups(ctx, region)
 	if err != nil {
-		return resources, failures.with(fmt.Errorf("failed to get security groups: %w", err))
+		return resources, failures.Wrap(fmt.Errorf("failed to get security groups: %w", err))
 	}
 
 	// Describe Replication Groups
@@ -67,7 +67,7 @@ func (c *ElastiCacheCollector) Collect(ctx context.Context, region string) ([]Re
 	for rgPaginator.HasMorePages() {
 		page, pageErr := rgPaginator.NextPage(ctx)
 		if pageErr != nil {
-			return resources, failures.with(fmt.Errorf("failed to describe replication groups: %w", pageErr))
+			return resources, failures.Wrap(fmt.Errorf("failed to describe replication groups: %w", pageErr))
 		}
 		for i := range page.ReplicationGroups {
 			rg := &page.ReplicationGroups[i]
@@ -118,7 +118,7 @@ func (c *ElastiCacheCollector) Collect(ctx context.Context, region string) ([]Re
 	for rgPaginator2 := elasticache.NewDescribeReplicationGroupsPaginator(svc, &elasticache.DescribeReplicationGroupsInput{}); rgPaginator2.HasMorePages(); {
 		page, pageErr := rgPaginator2.NextPage(ctx)
 		if pageErr != nil {
-			return resources, failures.with(fmt.Errorf("failed to describe replication groups for clusters: %w", pageErr))
+			return resources, failures.Wrap(fmt.Errorf("failed to describe replication groups for clusters: %w", pageErr))
 		}
 		for i := range page.ReplicationGroups {
 			rg := &page.ReplicationGroups[i]
@@ -196,7 +196,7 @@ func (c *ElastiCacheCollector) Collect(ctx context.Context, region string) ([]Re
 	for ccPaginator.HasMorePages() {
 		page, pageErr := ccPaginator.NextPage(ctx)
 		if pageErr != nil {
-			return resources, failures.with(fmt.Errorf("failed to describe cache clusters: %w", pageErr))
+			return resources, failures.Wrap(fmt.Errorf("failed to describe cache clusters: %w", pageErr))
 		}
 
 		for i := range page.CacheClusters {
@@ -251,7 +251,7 @@ func (c *ElastiCacheCollector) Collect(ctx context.Context, region string) ([]Re
 		}
 	}
 
-	return resources, failures.err()
+	return resources, failures.Wrap(nil)
 }
 
 // GetColumns returns the CSV columns for the collector.

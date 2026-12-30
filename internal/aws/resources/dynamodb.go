@@ -59,7 +59,7 @@ func (c *DynamoDBCollector) Collect(ctx context.Context, region string) ([]Resou
 	// Get all KMS keys to resolve names efficiently
 	kmsMap, err := c.nameResolver.GetAllKMSKeys(ctx, region)
 	if err != nil {
-		return resources, failures.with(fmt.Errorf("failed to get KMS keys: %w", err))
+		return resources, failures.Wrap(fmt.Errorf("failed to get KMS keys: %w", err))
 	}
 
 	// List Tables
@@ -67,7 +67,7 @@ func (c *DynamoDBCollector) Collect(ctx context.Context, region string) ([]Resou
 	for paginator.HasMorePages() {
 		page, pageErr := paginator.NextPage(ctx)
 		if pageErr != nil {
-			return resources, failures.with(fmt.Errorf("failed to list tables: %w", pageErr))
+			return resources, failures.Wrap(fmt.Errorf("failed to list tables: %w", pageErr))
 		}
 
 		for _, tableName := range page.TableNames {
@@ -172,7 +172,7 @@ func (c *DynamoDBCollector) Collect(ctx context.Context, region string) ([]Resou
 		}
 	}
 
-	return resources, failures.err()
+	return resources, failures.Wrap(nil)
 }
 
 // GetColumns returns the CSV columns for the collector.

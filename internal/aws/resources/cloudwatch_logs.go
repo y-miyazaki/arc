@@ -60,14 +60,14 @@ func (c *CloudWatchLogsCollector) Collect(ctx context.Context, region string) ([
 	// Get all KMS keys to resolve names efficiently
 	kmsMap, err := c.nameResolver.GetAllKMSKeys(ctx, region)
 	if err != nil {
-		return resources, failures.with(fmt.Errorf("failed to get KMS keys: %w", err))
+		return resources, failures.Wrap(fmt.Errorf("failed to get KMS keys: %w", err))
 	}
 
 	paginator := cloudwatchlogs.NewDescribeLogGroupsPaginator(svc, &cloudwatchlogs.DescribeLogGroupsInput{})
 	for paginator.HasMorePages() {
 		page, pageErr := paginator.NextPage(ctx)
 		if pageErr != nil {
-			return resources, failures.with(fmt.Errorf("failed to describe log groups: %w", pageErr))
+			return resources, failures.Wrap(fmt.Errorf("failed to describe log groups: %w", pageErr))
 		}
 
 		for i := range page.LogGroups {
@@ -137,7 +137,7 @@ func (c *CloudWatchLogsCollector) Collect(ctx context.Context, region string) ([
 		}
 	}
 
-	return resources, failures.err()
+	return resources, failures.Wrap(nil)
 }
 
 // GetColumns returns the CSV columns for the collector.

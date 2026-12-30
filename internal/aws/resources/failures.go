@@ -10,17 +10,19 @@ import (
 	"github.com/aws/smithy-go"
 )
 
-// absentCodeParts are lowercase parts of AWS error codes meaning that the item does not exist or is not configured,
-// for example ResourceNotFoundException, NoSuchTagSet, ActivityDoesNotExist and WAFNonexistentItemException.
-var absentCodeParts = []string{"notfound", "nosuch", "nonexist", "notexist"}
+var (
+	// absentCodeParts are lowercase parts of AWS error codes meaning that the item does not exist or is not configured,
+	// for example ResourceNotFoundException, NoSuchTagSet, ActivityDoesNotExist and WAFNonexistentItemException.
+	absentCodeParts = []string{"notfound", "nosuch", "nonexist", "notexist"}
 
-// absentMessages maps a generic error code to the lowercase message part with the same meaning
-// (CloudFormation DescribeStacks and ECS DescribeTaskDefinition). It is limited to these codes because
-// an access denied message can also say that a resource does not exist.
-var absentMessages = map[string]string{
-	"ClientException": "unable to describe task definition",
-	"ValidationError": "does not exist",
-}
+	// absentMessages maps a generic error code to the lowercase message part with the same meaning
+	// (CloudFormation DescribeStacks and ECS DescribeTaskDefinition). It is limited to these codes because
+	// an access denied message can also say that a resource does not exist.
+	absentMessages = map[string]string{
+		"ClientException": "unable to describe task definition",
+		"ValidationError": "does not exist",
+	}
+)
 
 // collectFailures records the API calls that failed while a collector went on with the remaining resources.
 // The zero value is ready to use. It is not safe for concurrent use.
@@ -32,6 +34,17 @@ type collectFailures struct {
 type operationFailure struct {
 	first error
 	count int
+}
+
+// Wrap returns the recorded failures, one error per operation in name order, joined with err, the error that stops
+// the collector. A nil err means that the collector finished; the result is nil when nothing failed.
+func (f *collectFailures) Wrap(err error) error {
+	errs := make([]error, 0, len(f.byOperation)+1)
+	for _, operation := range slices.Sorted(maps.Keys(f.byOperation)) {
+		failure := f.byOperation[operation]
+		errs = append(errs, fmt.Errorf("%s failed (%d calls), first error: %w", operation, failure.count, failure.first))
+	}
+	return errors.Join(append(errs, err)...)
 }
 
 // add records err for the API operation. It ignores nil, an item that does not exist or is not configured
@@ -48,21 +61,6 @@ func (f *collectFailures) add(operation string, err error, expectedCodes ...stri
 		f.byOperation = make(map[string]*operationFailure)
 	}
 	f.byOperation[operation] = &operationFailure{first: err, count: 1}
-}
-
-// err returns one error per failed operation, joined in name order, or nil when nothing failed.
-func (f *collectFailures) err() error {
-	errs := make([]error, 0, len(f.byOperation))
-	for _, operation := range slices.Sorted(maps.Keys(f.byOperation)) {
-		failure := f.byOperation[operation]
-		errs = append(errs, fmt.Errorf("%s failed (%d calls), first error: %w", operation, failure.count, failure.first))
-	}
-	return errors.Join(errs...)
-}
-
-// with returns the recorded failures joined with err, the error that stops the collector.
-func (f *collectFailures) with(err error) error {
-	return errors.Join(f.err(), err)
 }
 
 // hasErrorCode reports whether err is an AWS API error with one of the codes.

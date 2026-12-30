@@ -65,7 +65,7 @@ func (c *S3BucketCollector) Collect(ctx context.Context, region string) ([]Resou
 	// List all buckets.
 	listBucketsOut, err := c.client.ListBuckets(ctx, &s3.ListBucketsInput{})
 	if err != nil {
-		return resources, failures.with(fmt.Errorf("failed to list buckets: %w", err))
+		return resources, failures.Wrap(fmt.Errorf("failed to list buckets: %w", err))
 	}
 
 	// Cache for region-specific clients.
@@ -285,7 +285,7 @@ func (c *S3BucketCollector) Collect(ctx context.Context, region string) ([]Resou
 		resources = append(resources, r)
 	}
 
-	return resources, failures.err()
+	return resources, failures.Wrap(nil)
 }
 
 // GetColumns returns the CSV columns for the collector.

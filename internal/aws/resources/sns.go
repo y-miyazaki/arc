@@ -61,7 +61,7 @@ func (c *SNSCollector) Collect(ctx context.Context, region string) ([]Resource, 
 	for paginator.HasMorePages() {
 		page, err := paginator.NextPage(ctx)
 		if err != nil {
-			return resources, failures.with(fmt.Errorf("failed to list SNS topics: %w", err))
+			return resources, failures.Wrap(fmt.Errorf("failed to list SNS topics: %w", err))
 		}
 
 		for _, topic := range page.Topics {
@@ -71,8 +71,8 @@ func (c *SNSCollector) Collect(ctx context.Context, region string) ([]Resource, 
 			arn := *topic.TopicArn
 			// Extract name from ARN (arn:aws:sns:region:account:name)
 			name := arn
-			if idx := strings.LastIndex(arn, ":"); idx != -1 {
-				name = arn[idx+1:]
+			if _, after, found := strings.CutLast(arn, ":"); found {
+				name = after
 			}
 
 			// Get topic attributes
@@ -102,7 +102,7 @@ func (c *SNSCollector) Collect(ctx context.Context, region string) ([]Resource, 
 		}
 	}
 
-	return resources, failures.err()
+	return resources, failures.Wrap(nil)
 }
 
 // GetColumns returns the CSV columns for the collector.

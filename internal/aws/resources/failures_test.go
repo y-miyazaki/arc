@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -50,10 +51,10 @@ func TestCollectFailures(t *testing.T) {
 			failures.add("Describe", tt.err, tt.expected...)
 
 			if !tt.wantErr {
-				require.NoError(t, failures.err())
+				require.NoError(t, failures.Wrap(nil))
 				return
 			}
-			require.ErrorIs(t, failures.err(), tt.err)
+			require.ErrorIs(t, failures.Wrap(nil), tt.err)
 		})
 	}
 }
@@ -67,29 +68,54 @@ func TestCollectFailures_GroupsByOperation(t *testing.T) {
 	failures.add("GetB", errors.New("second"))
 	failures.add("GetA", errors.New("third"))
 
-	require.EqualError(t, failures.err(), "GetA failed (1 calls), first error: third\nGetB failed (2 calls), first error: first")
-	require.ErrorIs(t, failures.err(), first)
+	require.EqualError(t, failures.Wrap(nil), "GetA failed (1 calls), first error: third\nGetB failed (2 calls), first error: first")
+	require.ErrorIs(t, failures.Wrap(nil), first)
 }
+
+var (
+	errTestRecorded = errors.New("recorded")
+	errTestStop     = errors.New("stop")
+)
+
+func TestCollectFailures_WrapJoinsStoppingError(t *testing.T) {
+	t.Parallel()
+
+	var failures collectFailures
+	require.EqualError(t, failures.Wrap(errTestStop), "stop")
+
+	failures.add("GetA", errTestRecorded)
+	err := failures.Wrap(errTestStop)
+	require.EqualError(t, err, "GetA failed (1 calls), first error: recorded\nstop")
+	require.ErrorIs(t, err, errTestRecorded)
+	require.ErrorIs(t, err, errTestStop)
+}
+
+// httpClientFunc answers the HTTP requests of an AWS client without a server.
+type httpClientFunc func(*http.Request) (*http.Response, error)
+
+func (f httpClientFunc) Do(r *http.Request) (*http.Response, error) { return f(r) }
 
 // newJSONTargetConfig returns an AWS config whose calls are answered by X-Amz-Target.
 // A target without a response fails with AccessDeniedException.
 func newJSONTargetConfig(t *testing.T, responses map[string]string) aws.Config {
 	t.Helper()
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/x-amz-json-1.1")
-		body, ok := responses[r.Header.Get("X-Amz-Target")]
-		if !ok {
-			w.WriteHeader(http.StatusBadRequest)
-			body = `{"__type":"AccessDeniedException","message":"not authorized"}`
-		}
-		_, _ = w.Write([]byte(body))
-	}))
-	t.Cleanup(server.Close)
 	return aws.Config{
-		Region:           "us-east-1",
-		Credentials:      aws.AnonymousCredentials{},
-		HTTPClient:       server.Client(),
-		BaseEndpoint:     aws.String(server.URL),
+		Region:      "us-east-1",
+		Credentials: aws.AnonymousCredentials{},
+		HTTPClient: httpClientFunc(func(r *http.Request) (*http.Response, error) {
+			status := http.StatusOK
+			body, ok := responses[r.Header.Get("X-Amz-Target")]
+			if !ok {
+				status = http.StatusBadRequest
+				body = `{"__type":"AccessDeniedException","message":"not authorized"}`
+			}
+			return &http.Response{
+				StatusCode: status,
+				Header:     http.Header{"Content-Type": []string{"application/x-amz-json-1.1"}},
+				Body:       io.NopCloser(strings.NewReader(body)),
+				Request:    r,
+			}, nil
+		}),
 		RetryMaxAttempts: 1,
 	}
 }

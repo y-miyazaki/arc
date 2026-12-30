@@ -76,7 +76,7 @@ func (c *APIGatewayCollector) Collect(ctx context.Context, region string) ([]Res
 	for paginatorV1.HasMorePages() {
 		page, err := paginatorV1.NextPage(ctx)
 		if err != nil {
-			return resources, failures.with(fmt.Errorf("failed to get REST APIs: %w", err))
+			return resources, failures.Wrap(fmt.Errorf("failed to get REST APIs: %w", err))
 		}
 
 		for i := range page.Items {
@@ -234,7 +234,7 @@ func (c *APIGatewayCollector) Collect(ctx context.Context, region string) ([]Res
 		nextToken = apisV2.NextToken
 	}
 
-	return resources, failures.err()
+	return resources, failures.Wrap(nil)
 }
 
 // GetColumns returns the CSV column definitions for API Gateway.

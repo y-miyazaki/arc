@@ -68,7 +68,7 @@ func (c *EC2Collector) Collect(ctx context.Context, region string) ([]Resource, 
 	for paginator.HasMorePages() {
 		page, err := paginator.NextPage(ctx)
 		if err != nil {
-			return resources, failures.with(fmt.Errorf("failed to describe instances: %w", err))
+			return resources, failures.Wrap(fmt.Errorf("failed to describe instances: %w", err))
 		}
 
 		// Collect VPC and subnet IDs for name resolution
@@ -163,7 +163,7 @@ func (c *EC2Collector) Collect(ctx context.Context, region string) ([]Resource, 
 		}))
 	}
 
-	return resources, failures.err()
+	return resources, failures.Wrap(nil)
 }
 
 // GetColumns returns the CSV columns for the collector.

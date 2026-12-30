@@ -58,7 +58,7 @@ func (c *IAMPolicyCollector) Collect(ctx context.Context, region string) ([]Reso
 	for policyPaginator.HasMorePages() {
 		page, err := policyPaginator.NextPage(ctx)
 		if err != nil {
-			return resources, failures.with(fmt.Errorf("failed to list policies: %w", err))
+			return resources, failures.Wrap(fmt.Errorf("failed to list policies: %w", err))
 		}
 		for i := range page.Policies {
 			policy := &page.Policies[i]
@@ -92,7 +92,7 @@ func (c *IAMPolicyCollector) Collect(ctx context.Context, region string) ([]Reso
 		}
 	}
 
-	return resources, failures.err()
+	return resources, failures.Wrap(nil)
 }
 
 // GetColumns returns the CSV columns for the collector.

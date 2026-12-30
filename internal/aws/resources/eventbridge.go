@@ -85,7 +85,7 @@ func (c *EventBridgeCollector) Collect(ctx context.Context, region string) ([]Re
 			NextToken: nextToken,
 		})
 		if err != nil {
-			return resources, failures.with(fmt.Errorf("failed to list rules: %w", err))
+			return resources, failures.Wrap(fmt.Errorf("failed to list rules: %w", err))
 		}
 
 		for i := range page.Rules {
@@ -190,7 +190,7 @@ func (c *EventBridgeCollector) Collect(ctx context.Context, region string) ([]Re
 		}
 	}
 
-	return resources, failures.err()
+	return resources, failures.Wrap(nil)
 }
 
 // GetColumns returns the CSV column definitions for EventBridge.

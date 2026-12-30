@@ -60,7 +60,7 @@ func (c *KMSCollector) Collect(ctx context.Context, region string) ([]Resource, 
 	for listPaginator.HasMorePages() {
 		listPage, err := listPaginator.NextPage(ctx)
 		if err != nil {
-			return resources, failures.with(fmt.Errorf("failed to list KMS keys: %w", err))
+			return resources, failures.Wrap(fmt.Errorf("failed to list KMS keys: %w", err))
 		}
 
 		for i := range listPage.Keys {
@@ -107,7 +107,7 @@ func (c *KMSCollector) Collect(ctx context.Context, region string) ([]Resource, 
 		}
 	}
 
-	return resources, failures.err()
+	return resources, failures.Wrap(nil)
 }
 
 // GetColumns returns the CSV column definitions for KMS keys.

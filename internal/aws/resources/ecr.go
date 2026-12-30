@@ -60,7 +60,7 @@ func (c *ECRCollector) Collect(ctx context.Context, region string) ([]Resource, 
 	for paginator.HasMorePages() {
 		page, err := paginator.NextPage(ctx)
 		if err != nil {
-			return resources, failures.with(fmt.Errorf("failed to describe repositories: %w", err))
+			return resources, failures.Wrap(fmt.Errorf("failed to describe repositories: %w", err))
 		}
 
 		for i := range page.Repositories {
@@ -139,7 +139,7 @@ func (c *ECRCollector) Collect(ctx context.Context, region string) ([]Resource, 
 		}
 	}
 
-	return resources, failures.err()
+	return resources, failures.Wrap(nil)
 }
 
 // GetColumns returns the CSV columns for the collector.

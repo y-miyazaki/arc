@@ -98,7 +98,7 @@ func collectIdentityPools(ctx context.Context, region string, identitySvc *cogni
 			NextToken:  nextToken,
 		})
 		if err != nil {
-			return resources, failures.with(fmt.Errorf("failed to list identity pools: %w", err))
+			return resources, failures.Wrap(fmt.Errorf("failed to list identity pools: %w", err))
 		}
 
 		for i := range out.IdentityPools {
@@ -151,5 +151,5 @@ func collectIdentityPools(ctx context.Context, region string, identitySvc *cogni
 		}
 		nextToken = out.NextToken
 	}
-	return resources, failures.err()
+	return resources, failures.Wrap(nil)
 }

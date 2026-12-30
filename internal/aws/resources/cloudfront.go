@@ -95,7 +95,7 @@ func (c *CloudFrontCollector) Collect(ctx context.Context, region string) ([]Res
 	for paginator.HasMorePages() {
 		page, err := paginator.NextPage(ctx)
 		if err != nil {
-			return resources, failures.with(fmt.Errorf("failed to list distributions: %w", err))
+			return resources, failures.Wrap(fmt.Errorf("failed to list distributions: %w", err))
 		}
 
 		if page.DistributionList != nil {
@@ -107,7 +107,7 @@ func (c *CloudFrontCollector) Collect(ctx context.Context, region string) ([]Res
 					Id: dist.Id,
 				})
 				if getDistErr != nil {
-					return resources, failures.with(fmt.Errorf("failed to get distribution %s: %w", helpers.StringValue(dist.Id), getDistErr))
+					return resources, failures.Wrap(fmt.Errorf("failed to get distribution %s: %w", helpers.StringValue(dist.Id), getDistErr))
 				}
 
 				config := getDistOutput.Distribution.DistributionConfig
@@ -539,7 +539,7 @@ func (c *CloudFrontCollector) Collect(ctx context.Context, region string) ([]Res
 		}
 	}
 
-	return resources, failures.err()
+	return resources, failures.Wrap(nil)
 }
 
 // GetColumns returns the CSV columns for the collector.

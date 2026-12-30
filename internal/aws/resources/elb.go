@@ -94,7 +94,7 @@ func (c *ELBCollector) Collect(ctx context.Context, region string) ([]Resource, 
 	// Get all security groups to resolve names efficiently
 	sgNames, err := c.nameResolver.GetAllSecurityGroups(ctx, region)
 	if err != nil {
-		return resources, failures.with(fmt.Errorf("failed to get security groups: %w", err))
+		return resources, failures.Wrap(fmt.Errorf("failed to get security groups: %w", err))
 	}
 
 	// Describe Load Balancers - fetch all load balancers in the region
@@ -102,7 +102,7 @@ func (c *ELBCollector) Collect(ctx context.Context, region string) ([]Resource, 
 	for paginator.HasMorePages() {
 		page, pageErr := paginator.NextPage(ctx)
 		if pageErr != nil {
-			return resources, failures.with(fmt.Errorf("failed to describe load balancers: %w", pageErr))
+			return resources, failures.Wrap(fmt.Errorf("failed to describe load balancers: %w", pageErr))
 		}
 		loadBalancers = append(loadBalancers, *page)
 	}
@@ -263,7 +263,7 @@ func (c *ELBCollector) Collect(ctx context.Context, region string) ([]Resource, 
 		}
 	}
 
-	return resources, failures.err()
+	return resources, failures.Wrap(nil)
 }
 
 // GetColumns returns the CSV columns for the collector.

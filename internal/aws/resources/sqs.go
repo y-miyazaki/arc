@@ -57,14 +57,14 @@ func (c *SQSCollector) Collect(ctx context.Context, region string) ([]Resource, 
 	for paginator.HasMorePages() {
 		page, err := paginator.NextPage(ctx)
 		if err != nil {
-			return resources, failures.with(fmt.Errorf("failed to list SQS queues: %w", err))
+			return resources, failures.Wrap(fmt.Errorf("failed to list SQS queues: %w", err))
 		}
 
 		for _, qURL := range page.QueueUrls {
 			// Extract name from URL (https://sqs.region.amazonaws.com/account/name)
 			name := qURL
-			if idx := strings.LastIndex(qURL, "/"); idx != -1 {
-				name = qURL[idx+1:]
+			if _, after, found := strings.CutLast(qURL, "/"); found {
+				name = after
 			}
 
 			// Get queue attributes
@@ -103,7 +103,7 @@ func (c *SQSCollector) Collect(ctx context.Context, region string) ([]Resource, 
 		}
 	}
 
-	return resources, failures.err()
+	return resources, failures.Wrap(nil)
 }
 
 // GetColumns returns the CSV column definitions for SQS queues.

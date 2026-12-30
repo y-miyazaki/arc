@@ -69,7 +69,7 @@ func (c *QuickSightCollector) Collect(ctx context.Context, region string) ([]Res
 	_, subscriptionErr := svc.DescribeAccountSubscription(ctx, &quicksight.DescribeAccountSubscriptionInput{
 		AwsAccountId: &accountID,
 	})
-	if dnsErr, ok := errors.AsType[*net.DNSError](subscriptionErr); (ok && dnsErr.IsNotFound) || isAbsent(subscriptionErr) {
+	if dnsErr, isDNSErr := errors.AsType[*net.DNSError](subscriptionErr); (isDNSErr && dnsErr.IsNotFound) || isAbsent(subscriptionErr) {
 		return nil, nil
 	}
 
@@ -133,7 +133,7 @@ func (c *QuickSightCollector) Collect(ctx context.Context, region string) ([]Res
 		}
 	}
 
-	return resources, failures.err()
+	return resources, failures.Wrap(nil)
 }
 
 // GetColumns returns the CSV columns for the collector.

@@ -59,18 +59,18 @@ func (c *EFSCollector) Collect(ctx context.Context, region string) ([]Resource, 
 	// Get all security groups to resolve names efficiently
 	sgMap, err := c.nameResolver.GetAllSecurityGroups(ctx, region)
 	if err != nil {
-		return resources, failures.with(fmt.Errorf("failed to get security groups: %w", err))
+		return resources, failures.Wrap(fmt.Errorf("failed to get security groups: %w", err))
 	}
 	// Get all KMS keys to resolve names efficiently
 	kmsKeyMap, err := c.nameResolver.GetAllKMSKeys(ctx, region)
 	if err != nil {
-		return resources, failures.with(fmt.Errorf("failed to get KMS keys: %w", err))
+		return resources, failures.Wrap(fmt.Errorf("failed to get KMS keys: %w", err))
 	}
 
 	// Get all subnets to resolve names efficiently
 	subnetMap, err := c.nameResolver.GetAllSubnets(ctx, region)
 	if err != nil {
-		return resources, failures.with(fmt.Errorf("failed to get subnets: %w", err))
+		return resources, failures.Wrap(fmt.Errorf("failed to get subnets: %w", err))
 	}
 
 	// Describe File Systems
@@ -78,7 +78,7 @@ func (c *EFSCollector) Collect(ctx context.Context, region string) ([]Resource, 
 	for paginator.HasMorePages() {
 		page, pageErr := paginator.NextPage(ctx)
 		if pageErr != nil {
-			return resources, failures.with(fmt.Errorf("failed to describe file systems: %w", pageErr))
+			return resources, failures.Wrap(fmt.Errorf("failed to describe file systems: %w", pageErr))
 		}
 
 		for i := range page.FileSystems {
@@ -185,7 +185,7 @@ func (c *EFSCollector) Collect(ctx context.Context, region string) ([]Resource, 
 		}
 	}
 
-	return resources, failures.err()
+	return resources, failures.Wrap(nil)
 }
 
 // GetColumns returns the CSV column definitions for EFS resources.
