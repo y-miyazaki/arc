@@ -46,7 +46,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/wafv2 v1.91.3
 	github.com/aws/smithy-go v1.32.0
 	github.com/stretchr/testify v1.12.1
-	github.com/urfave/cli/v3 v3.16.1
+	github.com/urfave/cli/v3 v3.16.2
 	github.com/y-miyazaki/go-common v0.11.4
 	go.uber.org/mock v0.6.0
 )
