@@ -15,9 +15,9 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/cloudwatch v1.79.3
 	github.com/aws/aws-sdk-go-v2/service/cloudwatchlogs v1.96.1
 	github.com/aws/aws-sdk-go-v2/service/cognitoidentity v1.44.3
-	github.com/aws/aws-sdk-go-v2/service/cognitoidentityprovider v1.82.3
+	github.com/aws/aws-sdk-go-v2/service/cognitoidentityprovider v1.83.0
 	github.com/aws/aws-sdk-go-v2/service/dynamodb v1.76.3
-	github.com/aws/aws-sdk-go-v2/service/ec2 v1.357.0
+	github.com/aws/aws-sdk-go-v2/service/ec2 v1.358.0
 	github.com/aws/aws-sdk-go-v2/service/ecr v1.72.3
 	github.com/aws/aws-sdk-go-v2/service/ecs v1.109.2
 	github.com/aws/aws-sdk-go-v2/service/efs v1.55.3
