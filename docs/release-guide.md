@@ -72,7 +72,9 @@ Each release includes:
 
 - **Binaries**: Pre-compiled for all supported platforms
 - **Archives**: `.tar.gz` (all platforms)
-- **Checksums**: SHA256 checksums file
+- **Checksums**: SHA256 checksums file (`checksums.txt`)
+- **Signature**: cosign bundle for the checksum file (`checksums.txt.sigstore.json`)
+- **SBOMs**: one per archive (`*.sbom.json`)
 - **Source code**: Automatic GitHub archive
 
 ## Changelog Generation
@@ -97,6 +99,9 @@ If needed, you can create releases manually:
 # Install tools
 mise install
 
+# GoReleaser also needs cosign (signing) and syft (SBOM), which mise.toml does not provide.
+# Install them yourself, or add --skip=sign,sbom to leave out the signature and the SBOMs.
+
 # Create and push tag
 git tag -a v1.0.0 -m "Release v1.0.0"
 git push origin v1.0.0
@@ -110,10 +115,10 @@ goreleaser release --clean
 
 ### Tag Already Exists
 
-If the tag already exists:
+The workflow does not recreate an existing tag, whatever `create_tag` is. GoReleaser then fails if the ref the workflow runs on is not at the tagged commit:
 
-- Set `create_tag: false` in the workflow
-- Or delete the existing tag: `git tag -d v1.0.0 && git push origin :refs/tags/v1.0.0`
+- Run the workflow from the tag itself (**Use workflow from** → the tag)
+- Or, if the tag is wrong and no release uses it, delete it: `git tag -d v1.0.0 && git push origin :refs/tags/v1.0.0`
 
 ### Build Failures
 
@@ -121,7 +126,7 @@ Common issues:
 
 - **Go version mismatch**: The workflow reads the Go version from go.mod; check the `go` directive there
 - **Dependency errors**: Ensure `go.sum` is up to date
-- **Test failures**: All tests must pass before release
+- **Tests**: The release workflow does not run tests. Check that `on-ci-push-go` passed on the commit you release
 
 ### Release Not Published
 

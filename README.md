@@ -27,12 +27,14 @@ _Interactive HTML viewer showing AWS resources organized by service category_
 
 The HTML viewer features:
 
-- 📋 **Category Panels** - Collapsible panels for each AWS service
-- 🔍 **Search & Filter** - Filter categories by name
-- 📊 **DataTables Integration** - Sort, search, and paginate within each table
-- 💾 **Download Options** - Download individual CSV files or the combined CSV
-- 🔒 **Column Locking** - Lock columns for easier horizontal scrolling
-- 📱 **Responsive Design** - Works on desktop and mobile browsers
+- 📋 **Category Sidebar** - One entry per collected category; the search box filters the category names
+- 📊 **DataTables Integration** - Search, sort, and paginate the rows of the selected category
+- 💾 **Download Options** - Download the selected category CSV, or all CSV files as `resources.zip`
+- 🔒 **Column Locking** - Lock the first three columns for easier horizontal scrolling
+- 🎨 **Designs** - Switch between Default, Compact, and Dark
+- 📄 **Long Values** - Cells with seven or more lines are collapsed; click to expand
+
+The viewer loads DataTables and Papa Parse from public CDNs, so the browser needs access to `cdn.datatables.net` and `cdn.jsdelivr.net`.
 
 ## Table of Contents
 
@@ -174,21 +176,27 @@ arc -D /path/to/output
 arc --verbose
 ```
 
+### Regions
+
+`us-east-1` is always collected in addition to the regions you specify, because global services (CloudFront, IAM, Route 53, S3, and CloudFront-scope WAF) are collected there. Regional services in `us-east-1` are included too, so `arc -r ap-northeast-1` also lists, for example, EC2 instances in `us-east-1`. The first region you specify is used to initialize the AWS configuration.
+
 ### Command-Line Options
 
 ```
 OPTIONS:
-   --verbose                  Enable verbose output
-   --region, -r value         AWS region(s) to use (comma-separated) (default: "ap-northeast-1") [$AWS_DEFAULT_REGION]
-   --profile value            AWS profile to use [$AWS_PROFILE]
-   --output-dir, -D value     Base output directory (default: "./output")
-   --categories, -c value     Comma-separated list of categories to collect
-   --html, -H                 Generate HTML index (default: false)
-   --concurrency, -C value    Maximum number of concurrent AWS API requests (default: 5)
-  --timeout value            Maximum total execution time (for example: 5m, 30m, 1h). Set 0 to disable (default: 30m0s)
-   --help, -h                 show help
-   --version, -v              print the version
+   --verbose                   Enable verbose output
+   --region, -r value          AWS region(s) to use (comma-separated) (default: "ap-northeast-1") [$AWS_DEFAULT_REGION]
+   --profile value             AWS profile to use [$AWS_PROFILE]
+   --output-dir, -D value      Base output directory (default: "./output")
+   --categories, -c value      Comma-separated list of categories to collect
+   --html, -H                  Generate HTML index (default: false)
+   --concurrency, -C value     Maximum number of category/region collections run in parallel (default: 5)
+   --timeout value             Maximum total execution time (for example: 5m, 30m, 1h). Set 0 to disable (default: 30m0s)
+   --help, -h                  show help
+   --version, -v               print the version
 ```
+
+An unknown category name is logged as a warning and skipped.
 
 ## Supported AWS Services
 
@@ -239,9 +247,9 @@ OPTIONS:
 ```
 output/
 └── {account-id}/
-    ├── index.html          # Interactive HTML viewer
-    ├── files.json          # Manifest for HTML viewer
-    ├── resources.zip       # all resources csv zip
+    ├── index.html          # Interactive HTML viewer (--html only)
+    ├── files.json          # Manifest for HTML viewer (--html only)
+    ├── resources.zip       # all resources csv zip (--html only)
     └── resources/
         ├── all.csv         # Combined CSV of all resources
         ├── ec2.csv         # EC2-specific resources
@@ -262,6 +270,12 @@ Each CSV file contains:
 
 A value that a spreadsheet would run as a formula (it starts with `=`, `+`, `-`, `@`, a tab, or a line break, and is not a number or a lone `-`) is written with a leading single quote (`'`). The HTML viewer shows the same value.
 
+A category with no resources has no CSV file. ARC does not delete files left by an earlier run, so a CSV of a category that is now empty or not selected stays in `resources/` and is also packed into `resources.zip`. Use a new or emptied output directory when the output must reflect one run only.
+
+### Sensitive Values in the Output
+
+The output holds configuration values as AWS returns them, without masking. For example, the `secretsmanager` category writes secret values to the `SecretString` column when the credentials allow `secretsmanager:GetSecretValue`, and the `lambda` and `ecs` categories include environment variables. Treat `all.csv`, the category CSV files, and `resources.zip` as confidential: limit who can read them, and review them before uploading them as CI artifacts or serving the viewer to others. The example IAM policy below does not allow `secretsmanager:GetSecretValue`.
+
 ### Partial Failures
 
 When an API call fails, for example because of a missing permission, ARC still writes everything it could collect, logs the failed operations per category and region, and exits with code 1. An item that does not exist or an optional setting that is not configured is not a failure. A missing `secretsmanager:GetSecretValue` permission is not a failure either: the `SecretString` column stays empty.
@@ -270,14 +284,7 @@ Step Functions state machines encrypted with a customer managed KMS key also nee
 
 ### HTML Viewer
 
-The interactive HTML viewer provides:
-
-- 📋 Search and filter across all resources
-- 🔄 Sort by any column
-- 📊 Per-category collapsible panels
-- 💾 Download CSV files
-- 🔒 Fixed column scrolling
-- 📱 Responsive design
+With `--html`, ARC also writes the viewer. See [Interactive HTML Viewer](#interactive-html-viewer) for its features and [Serve the HTML locally](#serve-the-html-locally-recommended) for how to open it.
 
 ## Configuration
 

@@ -87,6 +87,10 @@ git commit -m "feat: add support for AWS Service X
 
 ## Testing
 
+### Make Targets
+
+`make help` lists the targets. `make build` builds the `arc` binary, `make test` runs the tests with the race detector (needs cgo) and writes coverage to `coverage/`, and `make lint`, `make fmt`, `make vet`, and `make vuln` run golangci-lint, gofumpt, go vet, and govulncheck.
+
 ### Run All Tests
 
 ```bash
@@ -279,7 +283,7 @@ ARC uses [GoReleaser](https://goreleaser.com/) with GitHub Actions for automated
 1. **Prepare the release**
    - Ensure all changes are merged to `develop` branch
    - Update version in relevant files if needed
-   - Review and update CHANGELOG
+   - Review recent commits; GoReleaser generates the release notes from them
 
 2. **Trigger the release workflow**
    - Go to GitHub Actions → "on-cd-wd-go-releaser" workflow
@@ -311,14 +315,14 @@ If you prefer manual releases:
 # Install tools (including goreleaser)
 mise install
 
-# Test release locally (creates snapshot)
-goreleaser release --snapshot --clean
+# Test release locally (creates snapshot; signing and SBOMs need cosign and syft, so skip them)
+goreleaser release --snapshot --clean --skip=sign,sbom
 
 # Create a git tag
 git tag -a v1.0.0 -m "Release v1.0.0"
 git push origin v1.0.0
 
-# Run goreleaser (requires GITHUB_TOKEN)
+# Run goreleaser (requires GITHUB_TOKEN, cosign, and syft; see docs/release-guide.md)
 export GITHUB_TOKEN="your-github-token"
 goreleaser release --clean
 ```

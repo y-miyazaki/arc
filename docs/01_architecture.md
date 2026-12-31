@@ -100,11 +100,15 @@ type Resource struct {
 
 Goの並行処理機能（goroutineとchannel）を活用し、異なるカテゴリとリージョンからのリソース収集を並列実行
 
+- 同時に実行する収集（カテゴリ×リージョン）の数は`--concurrency`で制限（デフォルト5）
+- `--timeout`（デフォルト30分、0で無効）の超過、またはSIGINT/SIGTERMでコンテキストをキャンセル
+- 一部の収集が失敗しても処理を続け、収集できた分を出力したうえでエラー終了する
+
 ### 出力生成
 
 - **CSV**: `{outputDir}/{accountID}/resources/{category}.csv`に各カテゴリ別CSVファイルを出力
 - **all.csv**: 全カテゴリCSVをアルファベット順（A-Z）に結合し、各カテゴリ間に1行の空白行を挿入。`{outputDir}/{accountID}/resources/all.csv`に出力
-- **HTML**: `--html`フラグ指定時、HTMLインデックスを`html/template`で生成
+- **HTML**: `--html`フラグ指定時、埋め込みテンプレート(`internal/exporter/html_template.html`)のプレースホルダーを`html.EscapeString`済みの値に置換して`index.html`を生成し、あわせて`files.json`(ビューアが読むカテゴリ一覧)と`resources.zip`を出力
 
 ### 出力フォーマット標準
 
@@ -154,14 +158,16 @@ CSVフィールド値はnull/空値処理のルールに従う:
 
 ## 設定マッピング
 
-| Bashフラグ         | Goフラグ       | 説明                         |
-| :----------------- | :------------- | :--------------------------- |
-| (New)              | `--profile`    | 使用するAWSプロファイル      |
-| `-v, --verbose`    | `--verbose`    | デバッグログを有効化         |
-| `-D, --output-dir` | `--output-dir` | 出力ディレクトリ             |
-| `-r, --region`     | `--region`     | 対象AWSリージョン            |
-| `-c, --categories` | `--categories` | カテゴリのカンマ区切りリスト |
-| `-H, --html`       | `--html`       | HTMLインデックスを生成       |
+| Bashフラグ         | Goフラグ               | 説明                         |
+| :----------------- | :--------------------- | :--------------------------- |
+| (New)              | `--profile`            | 使用するAWSプロファイル      |
+| `-v, --verbose`    | `--verbose`            | デバッグログを有効化         |
+| `-D, --output-dir` | `--output-dir`         | 出力ディレクトリ             |
+| `-r, --region`     | `--region`             | 対象AWSリージョン            |
+| `-c, --categories` | `--categories`         | カテゴリのカンマ区切りリスト |
+| `-H, --html`       | `--html`               | HTMLインデックスを生成       |
+| (New)              | `--concurrency` (`-C`) | 並列収集数の上限             |
+| (New)              | `--timeout`            | 全体の実行時間の上限         |
 
 ## 実装状況
 
