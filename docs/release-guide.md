@@ -21,7 +21,7 @@ Releases include binaries for:
 Before creating a release:
 
 1. Ensure all changes are merged to the appropriate branch
-2. Update version-related documentation if needed
+2. Update the version by hand (the workflow does not): the `version` variable in `cmd/arc/main.go`, which builds without the GoReleaser `ldflags` (for example `go install`) report, and the version in the download examples of `README.md`
 3. Review recent commits for changelog
 
 ### 2. Trigger Release Workflow

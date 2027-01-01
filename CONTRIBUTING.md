@@ -56,9 +56,9 @@ go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest
 ### Create a Feature Branch
 
 ```bash
-# Update your local main/develop branch
-git checkout develop
-git pull upstream develop
+# Update your local main branch
+git checkout main
+git pull upstream main
 
 # Create a new feature branch
 git checkout -b feature/your-feature-name
@@ -181,11 +181,11 @@ func (*EC2Collector) Name() string {
 1. Ensure all tests pass: `go test ./...`
 2. Run linters: `golangci-lint run`
 3. Update documentation if needed
-4. Rebase your branch on the latest develop branch
+4. Rebase your branch on the latest main branch
 
 ```bash
 git fetch upstream
-git rebase upstream/develop
+git rebase upstream/main
 ```
 
 ### Create a Pull Request
@@ -281,7 +281,7 @@ ARC uses [GoReleaser](https://goreleaser.com/) with GitHub Actions for automated
 #### Creating a New Release
 
 1. **Prepare the release**
-   - Ensure all changes are merged to `develop` branch
+   - Ensure all changes are merged to `main` branch
    - Update version in relevant files if needed
    - Review recent commits; GoReleaser generates the release notes from them
 

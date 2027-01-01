@@ -280,6 +280,8 @@ The output holds configuration values as AWS returns them, without masking. For 
 
 When an API call fails, for example because of a missing permission, ARC still writes everything it could collect, logs the failed operations per category and region, and exits with code 1. An item that does not exist or an optional setting that is not configured is not a failure. A missing `secretsmanager:GetSecretValue` permission is not a failure either: the `SecretString` column stays empty.
 
+When `--timeout` expires or the run is interrupted (SIGINT or SIGTERM) during collection, ARC writes the CSV files for what it had collected and exits with code 1. It does not generate the HTML viewer files in that case, even with `--html`.
+
 Step Functions state machines encrypted with a customer managed KMS key also need `kms:Decrypt` on that key. Without it, they are reported as failures.
 
 ### HTML Viewer
@@ -295,6 +297,8 @@ With `--html`, ARC also writes the viewer. See [Interactive HTML Viewer](#intera
 - `AWS_SESSION_TOKEN` - AWS session token (for temporary credentials)
 - `AWS_DEFAULT_REGION` - Default AWS region
 - `AWS_PROFILE` - AWS profile name
+
+ARC takes the target regions only from `--region` or `AWS_DEFAULT_REGION`. `AWS_REGION` and the region of the AWS profile do not change them; without either, ARC uses `ap-northeast-1`.
 
 ### AWS Permissions
 

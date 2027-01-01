@@ -207,11 +207,11 @@ func InitializeCollectors(cfg *aws.Config, regions []string) error {
 
 #### S3の特殊ケース
 
-S3は複数リージョンで存在しますが、クライアントはバケットリージョンに基づいて動的に作成する必要があります。コンストラクタでは基本設定のみ保持:
+S3は複数リージョンで存在しますが、クライアントはバケットリージョンに基づいて動的に作成する必要があります。コンストラクタでは`us-east-1`のクライアントのみ保持し、`Collect`内でそのオプションをコピーしてバケットリージョンごとのクライアントを作成します:
 
 ```go
 type S3BucketCollector struct {
-    cfg *aws.Config  // 基本設定を保持、動的にクライアント作成
+    client *s3.Client // us-east-1のクライアント
 }
 ```
 
@@ -756,17 +756,20 @@ func (c *<Service>Collector) Collect(ctx context.Context, region string) ([]Reso
 ### ページネーションパターン
 
 ```go
+var failures collectFailures
 paginator := <service>.New<Operation>Paginator(svc, &<service>.<Operation>Input{})
 for paginator.HasMorePages() {
     page, err := paginator.NextPage(ctx)
     if err != nil {
-        return nil, fmt.Errorf("failed to list resources: %w", err)
+        // 収集できた分を返す。子リソースのループでは continue せず break する（NextPageはエラー時に進まない）
+        return resources, failures.Wrap(fmt.Errorf("failed to list resources: %w", err))
     }
     for i := range page.Items {
         item := &page.Items[i]
         // 処理
     }
 }
+return resources, failures.Wrap(nil)
 ```
 
 ### 階層構造の出力順序
