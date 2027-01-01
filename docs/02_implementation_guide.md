@@ -351,11 +351,13 @@ if table.BillingModeSummary != nil {
 | `*int32`, `*int64` | `table.ItemCount`                        | `"123"` or `"N/A"`                  | nilは"N/A"        |
 | `*bool`            | `config.Enabled`                         | `"true"`, `"false"`, `"N/A"`        | nilは"N/A"        |
 | `*time.Time`       | `cert.NotAfter`                          | `"2024-01-01T00:00:00Z"` or `"N/A"` | RFC3339形式       |
-| `[]string`         | `dist.Aliases.Items`                     | `"item1\nitem2\nitem3"`             | 改行区切り        |
+| `[]string`         | `dist.Aliases.Items`                     | `"item1\nitem2\nitem3"`             | 改行区切り（※）   |
 | `[]*string`        | `policy.Actions`                         | `"action1\naction2"`                | 改行区切り        |
 | Enum型             | `cert.Status` (types.CertificateStatus)  | `"ISSUED"`                          | fmt.Sprintf("%v") |
 | String型Enum       | `config.HttpVersion` (types.HttpVersion) | `"http2"`                           | string型ベース    |
 | 文字列リテラル     | `"Global"`                               | `"Global"`                          | そのまま          |
+
+※ スライスは改行で連結する前に、大文字小文字を区別せず昇順に並べ替えます（AWS APIの返却順は保持されません）。
 
 **使用例**:
 
@@ -391,7 +393,7 @@ if behavior.AllowedMethods != nil {
     allowedMethods = behavior.AllowedMethods.Items  // []types.Method
 }
 RawData: map[string]any{
-    "AllowedMethods": allowedMethods,  // 自動的に "GET\nPOST\nHEAD" に変換される
+    "AllowedMethods": allowedMethods,  // 自動的に "GET\nHEAD\nPOST" に変換される（昇順）
 }
 
 // Bad: 手動で文字列変換（不要）
@@ -526,26 +528,26 @@ Cognitoのような階層構造を持つリソースでは、以下のように�
 ```go
 // IdentityPool: 最上位リソース
 NewResource(&ResourceInput{
-    Category:     "cognito_identity_pool",
+    Category:     "cognito",
     SubCategory1: "IdentityPool",  // リソースタイプ
-    Name:         identityPoolId,   // 実際のID
+    Name:         identityPoolName, // 実際の名前
     Region:       region,
-    ARN:          identityPoolArn,
+    ARN:          identityPoolId,
     RawData: map[string]any{
-        "IdentityPoolName": identityPoolName,
+        "AllowUnauthenticated": allowUnauth,
         // ... その他のデータ
     },
 })
 
 // UserPool: 最上位リソース
 NewResource(&ResourceInput{
-    Category:     "cognito_user_pool",
+    Category:     "cognito",
     SubCategory1: "UserPool",      // リソースタイプ
-    Name:         userPoolId,       // 実際のID
+    Name:         userPoolName,     // 実際の名前
     Region:       region,
     ARN:          userPoolArn,
     RawData: map[string]any{
-        "UserPoolName": userPoolName,
+        "ID":               userPoolId,
         "MfaConfiguration": mfaConfig,
         // ... その他のデータ
     },
@@ -553,47 +555,27 @@ NewResource(&ResourceInput{
 
 // Group: UserPoolの子リソース（親子関係の視覚的表現のためSubCategory1は空）
 NewResource(&ResourceInput{
-    Category:     "cognito_user_pool",
+    Category:     "cognito",
     SubCategory1: "",              // 空 = 親リソースにネストしていることを視覚的に表現
     SubCategory2: "Group",         // 自身のリソースタイプ
     Name:         groupName,        // 実際のグループ名
     Region:       region,
-    ARN:          groupName,
     RawData: map[string]any{
-        "UserPoolId":   userPoolId,   // 親リソースのIDを保存
-        "Description":  description,
+        "Description":   description,
         "AttachedUsers": usernames,
         // ... その他のデータ
     },
 })
 
-// User with Group: Groupの子リソース（親子関係の視覚的表現のためSubCategory1は空）
+// User: UserPoolの子リソース（所属グループはRawDataの"Groups"に格納）
 NewResource(&ResourceInput{
-    Category:     "cognito_user_pool",
-    SubCategory1: "",              // 空 = 親リソースにネストしていることを視覚的に表現
-    SubCategory2: "Group",         // 親のリソースタイプ
-    SubCategory3: "User",          // 自身のリソースタイプ
-    Name:         username,         // 実際のユーザー名
-    Region:       region,
-    ARN:          username,
-    RawData: map[string]any{
-        "UserPoolId": userPoolId,   // 最上位親のIDを保存
-        "GroupName":  groupName,    // 親のグループ名を保存
-        "Attributes": attributes,
-        // ... その他のデータ
-    },
-})
-
-// User without Group: UserPoolの直接の子リソース（親子関係の視覚的表現のためSubCategory1は空）
-NewResource(&ResourceInput{
-    Category:     "cognito_user_pool",
+    Category:     "cognito",
     SubCategory1: "",              // 空 = 親リソースにネストしていることを視覚的に表現
     SubCategory2: "User",          // 自身のリソースタイプ
     Name:         username,         // 実際のユーザー名
     Region:       region,
-    ARN:          username,
     RawData: map[string]any{
-        "UserPoolId": userPoolId,   // 親リソースのIDを保存
+        "Groups":     groups,
         "Attributes": attributes,
         // ... その他のデータ
     },
@@ -605,7 +587,7 @@ NewResource(&ResourceInput{
 以下の場合にSubCategory2, SubCategory3を使用します:
 
 1. **論理的な親子関係が存在する場合**
-   - 例: UserPool → Group → User
+   - 例: UserPool → Group / User
    - 例: VPC → Subnet → NetworkInterface
 
 2. **リソースが複数レベルのコンテナに属する場合**

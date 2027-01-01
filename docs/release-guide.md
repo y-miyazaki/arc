@@ -85,10 +85,11 @@ The changelog is automatically generated from git commits:
 - **Bug Fixes**: Commits starting with `fix:`
 - **Security**: Commits starting with `security:`
 - **Performance**: Commits starting with `perf:`
+- **Others**: any other commit that is not excluded, including scoped prefixes such as `fix(ecs):`
 
 Excluded from changelog:
 
-- `docs:`, `test:`, `chore:`, `ci:`, `refactor:`, `style:`
+- `docs:`, `test:`, `chore:`, `ci:`, `refactor:`, `style:` (without a scope)
 - Merge commits
 
 ## Manual Release (Advanced)

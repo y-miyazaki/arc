@@ -217,13 +217,13 @@ An unknown category name is logged as a warning and skipped.
 | ECS               | `ecs`                   | Container orchestration                                                   |
 | EFS               | `efs`                   | Elastic File System                                                       |
 | ElastiCache       | `elasticache`           | In-memory cache                                                           |
-| ELB               | `elb`                   | Load balancers (ALB, NLB, CLB)                                            |
+| ELB               | `elb`                   | Load balancers (ALB, NLB)                                                 |
 | EventBridge       | `eventbridge`           | Rules and Scheduler schedules                                             |
 | Glue              | `glue`                  | Data integration jobs and databases                                       |
 | IAM Policy        | `iam_policy`            | Customer-managed IAM Policies                                             |
 | IAM Role          | `iam_role`              | IAM Roles with attached policies and last used info                       |
 | IAM User/Group    | `iam_user_group`        | IAM Users and Groups                                                      |
-| Kinesis           | `kinesis`               | Data streams                                                              |
+| Kinesis           | `kinesis`               | Data streams and Firehose delivery streams                                |
 | KMS               | `kms`                   | Key Management Service                                                    |
 | Lambda            | `lambda`                | Serverless functions                                                      |
 | QuickSight        | `quicksight`            | BI data sources and analyses                                              |
@@ -236,7 +236,7 @@ An unknown category name is logged as a warning and skipped.
 | SES               | `ses`                   | Simple Email Service (identities, configuration sets, event destinations) |
 | SQS               | `sqs`                   | Simple Queue Service                                                      |
 | Step Functions    | `stepfunctions`         | State machines and activities                                             |
-| Transfer Family   | `transferfamily`        | Managed file transfer endpoints and users                                 |
+| Transfer Family   | `transferfamily`        | Managed file transfer servers                                             |
 | VPC               | `vpc`                   | Virtual Private Cloud and networking                                      |
 | WAF               | `waf`                   | Web Application Firewall                                                  |
 
@@ -261,16 +261,16 @@ output/
 
 Each CSV file contains:
 
-- **Category** - Service category (e.g., ec2, s3_bucket)
+- **Category** - Service category (e.g., ec2, s3_bucket). It is not always the category name used with `-c` and in file names: `cloudwatch_alarms` and `cloudwatch_logs` write `cloudwatch`, `cognito_identity_pool` and `cognito_user_pool` write `cognito`, `iam_role` writes `iam_role_policy`, and `ses` writes `SES`
 - **SubCategory1** - Resource type (e.g., Instance, Bucket)
-- **SubCategory2**, **SubCategory3** - Additional classification (collectors that need it)
+- **SubCategory2** - Additional classification (collectors that need it)
 - **Name** - Resource name
 - **Region** - AWS region
 - Service-specific attributes
 
 A value that a spreadsheet would run as a formula (it starts with `=`, `+`, `-`, `@`, a tab, or a line break, and is not a number or a lone `-`) is written with a leading single quote (`'`). The HTML viewer shows the same value.
 
-A category with no resources has no CSV file. ARC does not delete files left by an earlier run, so a CSV of a category that is now empty or not selected stays in `resources/` and is also packed into `resources.zip`. Use a new or emptied output directory when the output must reflect one run only.
+A category with no resources has no CSV file. ARC does not delete files left by an earlier run, so a CSV of a category that is now empty or not selected stays in `resources/` and is also packed into `resources.zip`. The HTML viewer also lists the old file of a category that was collected again and is now empty. Use a new or emptied output directory when the output must reflect one run only.
 
 ### Sensitive Values in the Output
 

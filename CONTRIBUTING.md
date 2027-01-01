@@ -216,7 +216,7 @@ See [docs/02_implementation_guide.md](docs/02_implementation_guide.md) for detai
 ### Quick Overview
 
 1. Create a new file in `internal/aws/resources/` (e.g., `servicename.go`)
-2. Implement the collector interface
+2. Implement the collector interface and a `NewServiceNameCollector(cfg, regions, nameResolver)` constructor (see the [implementation guide](docs/02_implementation_guide.md))
 3. Add tests in `servicename_test.go`
 4. Register it in `InitializeCollectors` (`internal/aws/resources/registry.go`)
 5. Update documentation
