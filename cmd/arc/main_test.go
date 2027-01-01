@@ -449,60 +449,6 @@ func TestInitializeRegions(t *testing.T) {
 	}
 }
 
-func TestParseCommaList(t *testing.T) {
-	tests := []struct {
-		name     string
-		input    string
-		expected []string
-	}{
-		{
-			name:     "empty string",
-			input:    "",
-			expected: nil,
-		},
-		{
-			name:     "single value",
-			input:    "us-east-1",
-			expected: []string{"us-east-1"},
-		},
-		{
-			name:     "multiple values",
-			input:    "us-east-1,us-west-2,eu-west-1",
-			expected: []string{"us-east-1", "us-west-2", "eu-west-1"},
-		},
-		{
-			name:     "values with spaces",
-			input:    "us-east-1, us-west-2 , eu-west-1",
-			expected: []string{"us-east-1", "us-west-2", "eu-west-1"},
-		},
-		{
-			name:     "empty values",
-			input:    "us-east-1,,us-west-2,",
-			expected: []string{"us-east-1", "us-west-2"},
-		},
-		{
-			name:     "duplicates",
-			input:    "us-east-1,us-west-2,us-east-1",
-			expected: []string{"us-east-1", "us-west-2"},
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			result := parseCommaList(tt.input)
-			if len(result) != len(tt.expected) {
-				t.Errorf("parseCommaList() length = %v, want %v", len(result), len(tt.expected))
-				return
-			}
-			for i, region := range result {
-				if region != tt.expected[i] {
-					t.Errorf("parseCommaList()[%d] = %v, want %v", i, region, tt.expected[i])
-				}
-			}
-		})
-	}
-}
-
 func TestResolveResourcesDir(t *testing.T) {
 	t.Parallel()
 

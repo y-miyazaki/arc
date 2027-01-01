@@ -5,27 +5,10 @@ import (
 	"encoding/csv"
 	"fmt"
 	"io"
-	"strconv"
 
 	"github.com/y-miyazaki/arc/internal/aws/resources"
+	"github.com/y-miyazaki/go-common/pkg/utils"
 )
-
-// EscapeCSVFormula prefixes a value that a spreadsheet would run as a formula with a single quote.
-// Such a value starts with =, +, -, @, a tab, or a line break. A lone "-" and numbers stay as they are.
-func EscapeCSVFormula(value string) string {
-	if value == "" || value == "-" {
-		return value
-	}
-	switch value[0] {
-	case '=', '+', '-', '@', '\t', '\r', '\n':
-		if _, err := strconv.ParseFloat(value, 64); err == nil {
-			return value
-		}
-		return "'" + value
-	default:
-		return value
-	}
-}
 
 // WriteCSV writes the collected resources to a CSV writer
 func WriteCSV(w io.Writer, res []resources.Resource, columns []resources.Column) error {
@@ -46,7 +29,7 @@ func WriteCSV(w io.Writer, res []resources.Resource, columns []resources.Column)
 		r := res[i]
 		var row []string
 		for _, col := range columns {
-			row = append(row, EscapeCSVFormula(col.Value(r)))
+			row = append(row, utils.EscapeCSVFormula(col.Value(r)))
 		}
 		if err := cw.Write(row); err != nil {
 			return fmt.Errorf("failed to write row: %w", err)

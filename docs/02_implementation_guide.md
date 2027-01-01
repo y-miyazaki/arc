@@ -148,7 +148,7 @@ func (c *ACMCollector) Collect(ctx context.Context, region string) ([]Resource, 
 
 ```go
 // 1. AWSクライアント設定読み込み
-cfg, err := aws.NewConfig(ctx, region, profile)
+cfg, err := awsconfig.Load(ctx, region, profile)
 
 // 2. リージョンリスト取得
 regionsToCheck := initializeRegions(userRegions)

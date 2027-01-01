@@ -19,7 +19,6 @@
 │       └── main.go          # エントリーポイント
 ├── internal
 │   ├── aws
-│   │   ├── client.go        # AWS SDKクライアント初期化
 │   │   ├── helpers          # ヘルパー関数
 │   │   │   ├── helpers.go   # 時刻フォーマット等
 │   │   │   └── name_resolvers.go  # リソース名解決（KMS、VPCなど）

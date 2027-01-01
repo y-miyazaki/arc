@@ -9,6 +9,7 @@ import (
 	"sync"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
+	awsarn "github.com/aws/aws-sdk-go-v2/aws/arn"
 	"github.com/aws/aws-sdk-go-v2/service/cloudfront"
 	"github.com/aws/aws-sdk-go-v2/service/ec2"
 	ec2types "github.com/aws/aws-sdk-go-v2/service/ec2/types"
@@ -16,14 +17,6 @@ import (
 )
 
 const (
-	// ARNPartitionIndex is the index of the partition in ARN parts.
-	ARNPartitionIndex = 1
-	// ARNRegionIndex is the index of the region in ARN parts.
-	ARNRegionIndex = 3
-	// ARNResourceIndex is the index of the resource in ARN parts.
-	ARNResourceIndex = 5
-	// ARNServiceIndex is the index of the service in ARN parts.
-	ARNServiceIndex = 2
 	// CloudFrontRegion is the AWS region for CloudFront global service.
 	CloudFrontRegion = "us-east-1"
 	// Colon is the colon character.
@@ -350,21 +343,17 @@ func GetTagValue(tags []ec2types.Tag, key string) string {
 
 // ParseARN parses an AWS ARN string into its components.
 func ParseARN(arnStr string) (*ARN, error) {
-	if !strings.HasPrefix(arnStr, "arn:") {
-		return nil, ErrInvalidARNFormat
-	}
-
-	parts := strings.SplitN(arnStr, Colon, ARNPartsCount)
-	if len(parts) < ARNPartsCount {
-		return nil, ErrInvalidARNFormat
+	parsed, err := awsarn.Parse(arnStr)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrInvalidARNFormat, err)
 	}
 
 	arn := &ARN{
-		Partition: parts[ARNPartitionIndex],
-		Service:   parts[ARNServiceIndex],
-		Region:    parts[ARNRegionIndex],
-		AccountID: parts[ARNPartsAccountIndex],
-		Resource:  parts[ARNResourceIndex],
+		Partition: parsed.Partition,
+		Service:   parsed.Service,
+		Region:    parsed.Region,
+		AccountID: parsed.AccountID,
+		Resource:  parsed.Resource,
 	}
 
 	// Parse resource type and resource name

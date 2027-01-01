@@ -20,11 +20,12 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/account"
 	"github.com/urfave/cli/v3"
 
-	"github.com/y-miyazaki/arc/internal/aws"
 	"github.com/y-miyazaki/arc/internal/aws/helpers"
 	"github.com/y-miyazaki/arc/internal/aws/resources"
 	"github.com/y-miyazaki/arc/internal/exporter"
 	"github.com/y-miyazaki/go-common/pkg/logger"
+	"github.com/y-miyazaki/go-common/pkg/utils"
+	"github.com/y-miyazaki/go-common/pkg/utils/aws/awsconfig"
 	"github.com/y-miyazaki/go-common/pkg/utils/aws/validation"
 )
 
@@ -322,36 +323,13 @@ func initializeRegions(userRegions []string) []string {
 	return out
 }
 
-// parseCommaList splits a comma-separated string and trims spaces, returning
-// only non-empty elements in order.
-func parseCommaList(s string) []string {
-	if s == "" {
-		return nil
-	}
-	parts := strings.Split(s, ",")
-	var out []string
-	seen := make(map[string]struct{})
-	for _, p := range parts {
-		p = strings.TrimSpace(p)
-		if p == "" {
-			continue
-		}
-		if _, ok := seen[p]; ok {
-			continue
-		}
-		seen[p] = struct{}{}
-		out = append(out, p)
-	}
-	return out
-}
-
 func selectCollectors(all map[string]resources.Collector, categoryStr string) (map[string]resources.Collector, []string) {
 	if categoryStr == "" {
 		return all, nil
 	}
 	selected := make(map[string]resources.Collector)
 	var unknown []string
-	for _, cat := range parseCommaList(categoryStr) {
+	for _, cat := range utils.SplitCommaList(categoryStr) {
 		if collector, exists := all[cat]; exists {
 			selected[cat] = collector
 			continue
@@ -398,14 +376,14 @@ func runCollection(ctx context.Context, l *logger.SlogLogger, opts *CollectionOp
 	// Parse regions (allow comma-separated list). The first region is used
 	// to initialize the AWS config (primary region). The full list will be
 	// expanded with GlobalServiceRegion when collecting.
-	userRegions := parseCommaList(region)
+	userRegions := utils.SplitCommaList(region)
 	if len(userRegions) == 0 {
 		userRegions = []string{"ap-northeast-1"}
 	}
 
 	// Initialize AWS Config with the primary region (first in the list) and profile
 	primaryRegion := userRegions[0]
-	cfg, err := aws.NewConfig(ctx, primaryRegion, profile)
+	cfg, err := awsconfig.Load(ctx, primaryRegion, profile)
 	if err != nil {
 		return fmt.Errorf("failed to load aws config: %w", err)
 	}
@@ -419,10 +397,11 @@ func runCollection(ctx context.Context, l *logger.SlogLogger, opts *CollectionOp
 	l.Info("AWS identity", "identity", identity)
 
 	// Extract account ID from identity ARN
-	accountID, err := helpers.ExtractAccountID(identity)
+	identityARN, err := helpers.ParseARN(identity)
 	if err != nil {
 		return fmt.Errorf("failed to extract account ID from ARN: %w", err)
 	}
+	accountID := identityARN.AccountID
 	l.Info("Account ID", "accountID", accountID)
 
 	// Create output directory structure: {outputDir}/{accountID}/resources
@@ -540,7 +519,7 @@ func runCollection(ctx context.Context, l *logger.SlogLogger, opts *CollectionOp
 			r := result.resources[i]
 			var row []string
 			for _, col := range cols {
-				row = append(row, exporter.EscapeCSVFormula(col.Value(r)))
+				row = append(row, utils.EscapeCSVFormula(col.Value(r)))
 			}
 			if writeErr := cw.Write(row); writeErr != nil {
 				return fmt.Errorf("failed to write all.csv row for category %s: %w", category, writeErr)

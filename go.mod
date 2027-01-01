@@ -4,7 +4,6 @@ go 1.27.4
 
 require (
 	github.com/aws/aws-sdk-go-v2 v1.51.2
-	github.com/aws/aws-sdk-go-v2/config v1.34.3
 	github.com/aws/aws-sdk-go-v2/service/account v1.45.0
 	github.com/aws/aws-sdk-go-v2/service/acm v1.56.2
 	github.com/aws/aws-sdk-go-v2/service/apigateway v1.55.3
@@ -47,12 +46,13 @@ require (
 	github.com/aws/smithy-go v1.32.1
 	github.com/stretchr/testify v1.12.1
 	github.com/urfave/cli/v3 v3.16.3
-	github.com/y-miyazaki/go-common v0.11.4
+	github.com/y-miyazaki/go-common v0.13.0
 	go.uber.org/mock v0.6.0
 )
 
 require (
 	github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream v1.8.2 // indirect
+	github.com/aws/aws-sdk-go-v2/config v1.34.3 // indirect
 	github.com/aws/aws-sdk-go-v2/credentials v1.22.3 // indirect
 	github.com/aws/aws-sdk-go-v2/feature/ec2/imds v1.20.17 // indirect
 	github.com/aws/aws-sdk-go-v2/internal/configsources v1.5.20 // indirect
@@ -66,10 +66,11 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/signin v1.16.3 // indirect
 	github.com/aws/aws-sdk-go-v2/service/sso v1.41.3 // indirect
 	github.com/aws/aws-sdk-go-v2/service/ssooidc v1.46.3 // indirect
+	github.com/rivo/uniseg v0.4.7 // indirect
 	github.com/sirupsen/logrus v1.10.2 // indirect
 	go.uber.org/multierr v1.11.0 // indirect
 	go.uber.org/zap v1.28.0 // indirect
-	go.yaml.in/yaml/v3 v3.0.5 // indirect
+	go.yaml.in/yaml/v3 v3.0.6 // indirect
 	golang.org/x/sys v0.50.0 // indirect
 	gorm.io/gorm v1.31.2 // indirect
 )

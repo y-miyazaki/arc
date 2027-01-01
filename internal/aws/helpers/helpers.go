@@ -12,10 +12,6 @@ import (
 )
 
 const (
-	// ARNPartsCount represents the expected number of parts in an ARN (arn:partition:service:region:account:resource)
-	ARNPartsCount = 6
-	// ARNPartsAccountIndex represents the index of account ID in ARN parts
-	ARNPartsAccountIndex = 4
 	// DecimalBase is the base for decimal number formatting
 	DecimalBase = 10
 	// DefaultFalseString is the default string value for false boolean values
@@ -33,15 +29,6 @@ const (
 
 // ErrInvalidARNFormat indicates that the provided ARN has an invalid format
 var ErrInvalidARNFormat = errors.New("invalid ARN format")
-
-// ExtractAccountID extracts the AWS account ID from an ARN
-func ExtractAccountID(arn string) (string, error) {
-	parts := strings.Split(arn, ":")
-	if len(parts) < ARNPartsCount {
-		return "", fmt.Errorf("%w: %s", ErrInvalidARNFormat, arn)
-	}
-	return parts[ARNPartsAccountIndex], nil
-}
 
 // FormatJSONIndent converts a value to an indented JSON string with 2-space indentation.
 // If val is a string, it treats it as JSON and formats it.
