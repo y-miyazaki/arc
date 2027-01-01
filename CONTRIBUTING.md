@@ -4,7 +4,6 @@ Thank you for your interest in contributing to ARC! This document provides guide
 
 ## Table of Contents
 
-- [Code of Conduct](#code-of-conduct)
 - [Getting Started](#getting-started)
 - [Development Setup](#development-setup)
 - [Development Workflow](#development-workflow)
@@ -12,10 +11,6 @@ Thank you for your interest in contributing to ARC! This document provides guide
 - [Code Style](#code-style)
 - [Submitting Changes](#submitting-changes)
 - [Adding New Service Collectors](#adding-new-service-collectors)
-
-## Code of Conduct
-
-This project adheres to a code of conduct. By participating, you are expected to uphold this code. Please report unacceptable behavior to the project maintainers.
 
 ## Getting Started
 

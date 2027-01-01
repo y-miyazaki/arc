@@ -68,17 +68,17 @@ golangci-lint run ./internal/aws/resources/...
 
 ### 比較テスト
 
-**比較基準ファイル**: `/workspace/tmp/check/250434603753/resources/*.csv`
+**比較基準ファイル**: `/workspace/tmp/check/<account-id>/resources/*.csv`
 
 ```bash
 # Go版実行
 ./arc -c <category> -r <region>
 
 # 比較（checkディレクトリを基準とする）
-diff /workspace/output/250434603753/resources/<category>.csv /workspace/tmp/check/250434603753/resources/<category>.csv
+diff /workspace/output/<account-id>/resources/<category>.csv /workspace/tmp/check/<account-id>/resources/<category>.csv
 
 # または詳細比較
-diff -u /workspace/tmp/check/250434603753/resources/<category>.csv /workspace/output/250434603753/resources/<category>.csv | head -50
+diff -u /workspace/tmp/check/<account-id>/resources/<category>.csv /workspace/output/<account-id>/resources/<category>.csv | head -50
 ```
 
 **重要**: `/workspace/tmp/check/`ディレクトリのファイルがマスター（正解）データです。Go実装の出力がこれと一致することを確認してください。
