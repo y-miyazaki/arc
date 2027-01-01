@@ -275,6 +275,8 @@ ARC uses [GoReleaser](https://goreleaser.com/) with GitHub Actions for automated
 
 #### Creating a New Release
 
+Run `bash scripts/go/release.sh` on an up-to-date `main` (`--dry-run` to preview, or pass `vX.Y.Z`). It raises the patch version written in the documents and Go sources, pushes the commit and starts the release workflow. The manual steps below do the same.
+
 1. **Prepare the release**
    - Ensure all changes are merged to `main` branch
    - Update version in relevant files if needed

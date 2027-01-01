@@ -16,6 +16,8 @@ Releases include binaries for:
 
 ## Release Process
 
+Run `bash scripts/go/release.sh` on an up-to-date `main` (`--dry-run` to preview, or pass `vX.Y.Z`). It raises the patch version written in the documents and Go sources, pushes the commit and starts the release workflow. The manual steps below do the same.
+
 ### 1. Prepare for Release
 
 Before creating a release:
