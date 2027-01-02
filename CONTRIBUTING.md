@@ -283,7 +283,7 @@ Run `bash scripts/go/release.sh` on an up-to-date `main` (`--dry-run` to preview
    - Review recent commits; GoReleaser generates the release notes from them
 
 2. **Trigger the release workflow**
-   - Go to GitHub Actions → "on-cd-wd-go-releaser" workflow
+   - Go to GitHub Actions → "on-cd-go-releaser" workflow
    - Click "Run workflow"
    - Fill in the parameters:
      - **version**: Release version (e.g., `v1.0.0`, `v1.1.0-beta.1`)
@@ -316,8 +316,8 @@ mise install
 goreleaser release --snapshot --clean --skip=sign,sbom
 
 # Create a git tag
-git tag -a v1.0.0 -m "Release v1.0.0"
-git push origin v1.0.0
+git tag -a vX.Y.Z -m "Release vX.Y.Z"
+git push origin vX.Y.Z
 
 # Run goreleaser (requires GITHUB_TOKEN, cosign, and syft; see docs/release-guide.md)
 export GITHUB_TOKEN="your-github-token"

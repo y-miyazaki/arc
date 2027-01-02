@@ -32,7 +32,7 @@ Before creating a release:
 
 #### Via GitHub UI
 
-1. Go to **Actions** → **on-cd-wd-go-releaser**
+1. Go to **Actions** → **on-cd-go-releaser**
 2. Click **Run workflow**
 3. Fill in the parameters:
    - **version**: Semantic version (e.g., `v1.0.0`, `v1.1.0-beta.1`)
@@ -108,8 +108,8 @@ mise install
 # Install them yourself, or add --skip=sign,sbom to leave out the signature and the SBOMs.
 
 # Create and push tag
-git tag -a v1.0.0 -m "Release v1.0.0"
-git push origin v1.0.0
+git tag -a vX.Y.Z -m "Release vX.Y.Z"
+git push origin vX.Y.Z
 
 # Run GoReleaser
 export GITHUB_TOKEN="your-github-token"
@@ -123,7 +123,7 @@ goreleaser release --clean
 The workflow does not recreate an existing tag, whatever `create_tag` is. GoReleaser then fails if the ref the workflow runs on is not at the tagged commit:
 
 - Run the workflow from the tag itself (**Use workflow from** → the tag)
-- Or, if the tag is wrong and no release uses it, delete it: `git tag -d v1.0.0 && git push origin :refs/tags/v1.0.0`
+- Or, if the tag is wrong and no release uses it, delete it: `git tag -d vX.Y.Z && git push origin :refs/tags/vX.Y.Z`
 
 ### Build Failures
 
