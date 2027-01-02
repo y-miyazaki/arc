@@ -117,12 +117,17 @@ func (c *SESCollector) Collect(ctx context.Context, region string) ([]Resource, 
 	}
 
 	// Configuration Sets
-	configResp, err := svc.ListConfigurationSets(ctx, &sesv2.ListConfigurationSetsInput{})
-	if err != nil {
-		return resources, failures.Wrap(fmt.Errorf("failed to list SES configuration sets: %w", err))
+	var configSetNames []string
+	configPaginator := sesv2.NewListConfigurationSetsPaginator(svc, &sesv2.ListConfigurationSetsInput{})
+	for configPaginator.HasMorePages() {
+		page, err := configPaginator.NextPage(ctx)
+		if err != nil {
+			return resources, failures.Wrap(fmt.Errorf("failed to list SES configuration sets: %w", err))
+		}
+		configSetNames = append(configSetNames, page.ConfigurationSets...)
 	}
 
-	for _, configSetName := range configResp.ConfigurationSets {
+	for _, configSetName := range configSetNames {
 		// Get detailed configuration set information
 		var trackingOptions string
 		var sendingEnabled, reputationMetricsEnabled bool

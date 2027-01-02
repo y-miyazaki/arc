@@ -62,6 +62,15 @@ func TestStructToKeyValue(t *testing.T) {
 		{name: "non-struct", in: "not a struct", want: nil},
 	}
 
+	t.Run("omits unset nested structs", func(t *testing.T) {
+		t.Parallel()
+		got := StructToKeyValue(&struct {
+			Name   string
+			Nested *testStruct
+		}{Name: "n"})
+		assert.Equal(t, []string{"Name=n"}, got)
+	})
+
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()

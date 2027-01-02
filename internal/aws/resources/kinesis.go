@@ -95,6 +95,24 @@ func (c *KinesisCollector) Collect(ctx context.Context, region string) ([]Resour
 			}
 			s := desc.StreamDescription
 
+			// One call returns at most 100 shards.
+			shards := s.Shards
+			for descErr == nil && len(shards) > 0 && aws.ToBool(s.HasMoreShards) {
+				var more *kinesis.DescribeStreamOutput
+				more, descErr = kinesisSvc.DescribeStream(ctx, &kinesis.DescribeStreamInput{
+					StreamName:            &streamName,
+					ExclusiveStartShardId: shards[len(shards)-1].ShardId,
+				})
+				failures.add("DescribeStream", descErr)
+				if descErr == nil {
+					s = more.StreamDescription
+					shards = append(shards, s.Shards...)
+				}
+			}
+			if descErr != nil {
+				continue
+			}
+
 			resources = append(resources, NewResource(&ResourceInput{
 				Category:     "kinesis",
 				SubCategory1: "Stream",
@@ -103,7 +121,7 @@ func (c *KinesisCollector) Collect(ctx context.Context, region string) ([]Resour
 				ARN:          s.StreamARN,
 				RawData: map[string]any{
 					"Status":               s.StreamStatus,
-					"Shards":               len(s.Shards),
+					"Shards":               len(shards),
 					"RetentionPeriodHours": s.RetentionPeriodHours,
 					"EncryptionType":       s.EncryptionType,
 					"CreatedDate":          s.StreamCreationTimestamp,

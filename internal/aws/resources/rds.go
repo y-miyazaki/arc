@@ -71,27 +71,37 @@ func (c *RDSCollector) Collect(ctx context.Context, region string) ([]Resource, 
 	clusterMemberInstances := make(map[string]string) // instanceID -> clusterID|role
 
 	// First, collect all clusters
-	clustersOut, err := svc.DescribeDBClusters(ctx, &rds.DescribeDBClustersInput{})
-	if err != nil {
-		return resources, fmt.Errorf("failed to describe db clusters: %w", err)
+	var dbClusters []types.DBCluster
+	clusterPaginator := rds.NewDescribeDBClustersPaginator(svc, &rds.DescribeDBClustersInput{})
+	for clusterPaginator.HasMorePages() {
+		page, pageErr := clusterPaginator.NextPage(ctx)
+		if pageErr != nil {
+			return resources, fmt.Errorf("failed to describe db clusters: %w", pageErr)
+		}
+		dbClusters = append(dbClusters, page.DBClusters...)
 	}
 
 	// Get all instances for later lookup
-	instancesOut, instErr := svc.DescribeDBInstances(ctx, &rds.DescribeDBInstancesInput{})
-	if instErr != nil {
-		return resources, fmt.Errorf("failed to describe db instances: %w", instErr)
+	var dbInstances []types.DBInstance
+	instancePaginator := rds.NewDescribeDBInstancesPaginator(svc, &rds.DescribeDBInstancesInput{})
+	for instancePaginator.HasMorePages() {
+		page, pageErr := instancePaginator.NextPage(ctx)
+		if pageErr != nil {
+			return resources, fmt.Errorf("failed to describe db instances: %w", pageErr)
+		}
+		dbInstances = append(dbInstances, page.DBInstances...)
 	}
 
 	// Build instance map for quick lookup
 	instanceMap := make(map[string]*types.DBInstance)
-	for i := range instancesOut.DBInstances {
-		inst := &instancesOut.DBInstances[i]
+	for i := range dbInstances {
+		inst := &dbInstances[i]
 		instanceMap[helpers.StringValue(inst.DBInstanceIdentifier)] = inst
 	}
 
 	// Process clusters
-	for i := range clustersOut.DBClusters {
-		cluster := &clustersOut.DBClusters[i]
+	for i := range dbClusters {
+		cluster := &dbClusters[i]
 		clusterID := helpers.StringValue(cluster.DBClusterIdentifier)
 
 		// Kerberos Auth
@@ -149,7 +159,7 @@ func (c *RDSCollector) Collect(ctx context.Context, region string) ([]Resource, 
 
 			// Look up instance details
 			if inst, ok2 := instanceMap[memberID]; ok2 {
-				instLifecycleSupport := helpers.StringValue(inst.EngineLifecycleSupport)
+				instLifecycleSupport := aws.ToString(inst.EngineLifecycleSupport)
 				if instLifecycleSupport == "" {
 					instLifecycleSupport = lifecycleSupport
 				}
@@ -181,9 +191,10 @@ func (c *RDSCollector) Collect(ctx context.Context, region string) ([]Resource, 
 	}
 
 	// Process standalone instances (not part of any cluster)
-	for i := range instancesOut.DBInstances {
-		inst := &instancesOut.DBInstances[i]
-		clusterID := helpers.StringValue(inst.DBClusterIdentifier)
+	for i := range dbInstances {
+		inst := &dbInstances[i]
+		// Not StringValue: it returns "N/A" for nil, which would skip every standalone instance.
+		clusterID := aws.ToString(inst.DBClusterIdentifier)
 
 		// Skip if part of a cluster
 		if clusterID != "" {

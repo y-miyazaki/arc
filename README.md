@@ -1,56 +1,79 @@
 # ARC - AWS Resource Collector
 
-![Go](https://custom-icon-badges.herokuapp.com/badge/Go-00ADD8.svg?logo=Go&logoColor=white)
-![Apache-2.0](https://custom-icon-badges.herokuapp.com/badge/license-Apache%202.0-8BB80A.svg?logo=law&logoColor=white)
-[![GitHub release](https://img.shields.io/github/release/y-miyazaki/arc.svg)](https://github.com/y-miyazaki/arc/releases/latest)
-[![on-cd-go-releaser](https://github.com/y-miyazaki/arc/actions/workflows/on-cd-go-releaser.yaml/badge.svg)](https://github.com/y-miyazaki/arc/actions/workflows/on-cd-go-releaser.yaml)
+**Your AWS resources as CSV files and one searchable HTML page, with a single command.**
 
-ARC is a command-line tool for collecting AWS resource information across multiple services and regions, generating organized CSV files and an interactive HTML viewer for easy browsing.
+[![Release](https://img.shields.io/github/v/release/y-miyazaki/arc)](https://github.com/y-miyazaki/arc/releases/latest)
+[![Go version](https://img.shields.io/github/go-mod/go-version/y-miyazaki/arc)](go.mod)
+[![License](https://img.shields.io/github/license/y-miyazaki/arc)](LICENSE)
+[![CI](https://github.com/y-miyazaki/arc/actions/workflows/on-ci-push-go.yaml/badge.svg)](https://github.com/y-miyazaki/arc/actions/workflows/on-ci-push-go.yaml)
 
-## Features
+![Table of Lambda functions with the detail panel open](docs/images/html-viewer-overview.png)
 
-- 🚀 **Fast & Concurrent** - Parallel collection of resources with configurable concurrency
-- 📊 **Multiple Output Formats** - CSV files and interactive HTML viewer
-- 🔍 **Comprehensive Coverage** - Support for 35+ AWS services and categories including ACM, API Gateway, Batch, CloudFormation, CloudFront, CloudWatch Alarms, CloudWatch Logs, Cognito Identity Pool, Cognito User Pool, DynamoDB, EC2, ECR, ECS, EFS, ElastiCache, ELB, EventBridge, Glue, IAM Policy/Role/User Group, Kinesis, KMS, Lambda, QuickSight, RDS, Redshift, Route 53, S3, Secrets Manager, SES, SNS, SQS, Step Functions, Transfer Family, VPC, and WAF.
-- 🌏 **Multi-Region Support** - Collect resources from multiple AWS regions
-- 🎯 **Selective Collection** - Choose specific resource categories to collect
-- 📁 **Organized Output** - Automatically organized by AWS account ID and resource type
+"Which functions still use that runtime?" "Where is this resource defined?" In the AWS console, each question means another service page and another region. ARC collects the resources of 35+ service categories across regions in parallel, and writes an inventory that you can search, compare, hand over, or keep as a record.
 
-## Screenshots
+## Why ARC
 
-### Interactive HTML Viewer
+- **One search box for everything.** Search every value of every category. The sidebar shows where the matches are.
+- **CSV for your own tools.** One CSV file per category, and `all.csv` with all resources, for spreadsheets, scripts, or comparing two dates.
+- **Nothing to host.** The HTML viewer is one page with the data inside. It opens from disk, offline, or from any web server.
+- **Wide coverage.** From EC2, VPC, and IAM to Step Functions, WAF, and QuickSight. See [all categories](#supported-aws-services).
+- **Read-only.** ARC needs only read permissions, and there is an [IAM policy](#aws-permissions) to copy.
+- **Partial results are kept.** A missing permission does not stop the run. ARC writes what it collected, logs what failed, and exits with code 1.
 
-ARC generates an interactive HTML viewer that allows you to browse collected resources with ease:
+## Interactive HTML Viewer
 
-![HTML Viewer Overview](docs/images/html-viewer-overview.png)
-_Interactive HTML viewer showing AWS resources organized by service category_
+Type a few words, and every category shows its number of matches:
 
-The HTML viewer features:
+![Search results with the number of matches per category](docs/images/html-viewer-search.png)
 
-- 🔍 **Search Across Categories** - One search box covers every value of every category. Several words narrow the result, and every word must match. The sidebar shows the number of matches per category
-- 📋 **Category Sidebar** - One entry per collected category, with its number of resources
-- 📊 **Comparable Rows** - Every row has one line, the header and the `Name` column stay in place, and a column header sorts the rows
-- 📄 **Detail Panel** - Select a row to read all its values in full next to the table
-- 🧩 **Columns** - Choose the columns to show. Columns without any value are hidden at first
-- 💾 **Download Options** - Download the selected category CSV, or all CSV files as `resources.zip`
-- 🔗 **Shareable View** - The URL keeps the selected category and the search
-- 🕒 **Generation Time** - Shows when ARC generated the viewer, in UTC
-- 🎨 **Designs** - Switch between Default, Compact, and Dark
+- **Detail panel** - Select a row to read all its values in full next to the table
+- **Comparable rows** - Every row has one line, the header and the `Name` column stay in place, and a column header sorts the rows
+- **Columns** - Choose the columns to show. Columns without any value are hidden at first
+- **Downloads** - Get the CSV of the selected category, or all CSV files as `resources.zip`
+- **Links to a view** - The URL keeps the selected category and the search
+- **Designs** - Switch between Default, Compact, and Dark
 
-`index.html` contains the data and loads nothing from the network, so it works when opened from disk, offline, and on a web server. The download buttons need `resources/` and `resources.zip` next to it.
+<details>
+<summary>Dark design</summary>
+
+![Viewer in the dark design](docs/images/html-viewer-dark.png)
+
+</details>
+
+_The screenshots show sample data._
+
+## Quick Start
+
+You need AWS credentials with [read-only permissions](#aws-permissions), and Go for this way to install. [Prebuilt binaries](#using-release-targz) are available too.
+
+```bash
+# 1. Install
+go install github.com/y-miyazaki/arc/cmd/arc@latest
+
+# 2. Collect all resources and write the HTML viewer
+arc --region ap-northeast-1 --html
+
+# 3. Open the viewer (use xdg-open on Linux)
+open ./output/*/index.html
+```
+
+The CSV files are in `./output/{account-id}/resources/`.
+
+> [!IMPORTANT]
+> The output can contain secrets, such as environment variables of Lambda functions. Read [Sensitive Values in the Output](#sensitive-values-in-the-output) before you share it.
 
 ## Table of Contents
 
 - [Installation](#installation)
-- [Quick Start](#quick-start)
 - [Usage](#usage)
 - [Supported AWS Services](#supported-aws-services)
 - [Output Format](#output-format)
 - [Configuration](#configuration)
 - [Examples](#examples)
 - [Development](#development)
-- [Contributing](#contributing)
 - [License](#license)
+- [Contributing](#contributing)
+- [Support](#support)
 
 ## Installation
 
@@ -93,37 +116,6 @@ Notes:
 ```bash
 arc --version
 ```
-
-## Quick Start
-
-1. **Configure AWS Credentials**
-
-```bash
-# Using AWS CLI
-aws configure
-
-# Or set environment variables
-export AWS_ACCESS_KEY_ID=your_access_key
-export AWS_SECRET_ACCESS_KEY=your_secret_key
-export AWS_DEFAULT_REGION=ap-northeast-1
-```
-
-2. **Collect All Resources**
-
-```bash
-arc --html
-```
-
-3. **View Results**
-
-```bash
-# CSV files will be in ./output/{account-id}/resources/
-ls -lh ./output/*/resources/
-```
-
-### Open the HTML Viewer
-
-Open `./output/{account-id}/index.html` in a browser, or upload the account directory to a web server. Read [Sensitive Values in the Output](#sensitive-values-in-the-output) before you share it.
 
 ## Usage
 
@@ -256,7 +248,7 @@ A category with no resources has no CSV file. ARC does not delete files left by 
 
 ### Sensitive Values in the Output
 
-The output holds configuration values as AWS returns them, without masking. For example, the `secretsmanager` category writes secret values to the `SecretString` column when the credentials allow `secretsmanager:GetSecretValue`, and the `lambda` and `ecs` categories include environment variables. Treat `all.csv`, the category CSV files, `resources.zip`, and `index.html` (it contains the values of all categories) as confidential: limit who can read them, and review them before uploading them as CI artifacts or serving the viewer to others. The example IAM policy below does not allow `secretsmanager:GetSecretValue`.
+The output holds configuration values as AWS returns them. The only masked values are Lambda environment variables whose name contains `PRIVATE_KEY`. For example, the `secretsmanager` category writes secret values to the `SecretString` column when the credentials allow `secretsmanager:GetSecretValue`, and the `lambda` and `ecs` categories include environment variables. Treat `all.csv`, the category CSV files, `resources.zip`, and `index.html` (it contains the values of all categories) as confidential: limit who can read them, and review them before uploading them as CI artifacts or serving the viewer to others. The example IAM policy below does not allow `secretsmanager:GetSecretValue`.
 
 ### Partial Failures
 
@@ -268,7 +260,9 @@ Step Functions state machines encrypted with a customer managed KMS key also nee
 
 ### HTML Viewer
 
-With `--html`, ARC also writes the viewer. See [Interactive HTML Viewer](#interactive-html-viewer) for its features and [Open the HTML Viewer](#open-the-html-viewer) for how to open it.
+With `--html`, ARC also writes the [viewer](#interactive-html-viewer). Open `./output/{account-id}/index.html` in a browser, or upload the account directory to a web server.
+
+`index.html` contains the data and loads nothing from the network, so it works when opened from disk, offline, and on a web server. The download buttons need `resources/` and `resources.zip` next to it. The page shows its generation time in UTC.
 
 ## Configuration
 
@@ -353,10 +347,10 @@ jobs:
       id-token: write
       contents: read
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v7
 
       - name: Setup Go
-        uses: actions/setup-go@v4
+        uses: actions/setup-go@v7
         with:
           go-version: "1.27.4"
 
@@ -365,7 +359,7 @@ jobs:
 
       # Recommended: Configure AWS credentials with IAM role (OIDC)
       - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v2
+        uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: arn:aws:iam::123456789012:role/GitHubActionsRole
           aws-region: ap-northeast-1
@@ -373,7 +367,7 @@ jobs:
       # Alternative (NOT RECOMMENDED): Using access keys
       # Only use this if IAM roles are not available
       # - name: Configure AWS credentials
-      #   uses: aws-actions/configure-aws-credentials@v2
+      #   uses: aws-actions/configure-aws-credentials@v6
       #   with:
       #     aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
       #     aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
@@ -383,7 +377,7 @@ jobs:
         run: arc --html
 
       - name: Upload results
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v7
         with:
           name: aws-inventory
           path: output/

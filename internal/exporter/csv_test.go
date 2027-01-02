@@ -1,6 +1,8 @@
 package exporter_test
 
 import (
+	"github.com/stretchr/testify/require"
+	"errors"
 	"bytes"
 	"testing"
 
@@ -127,4 +129,17 @@ func TestWriteCSV_EscapesFormula(t *testing.T) {
 
 	assert.NoError(t, err)
 	assert.Equal(t, "Name\n'=1+1\n", buf.String())
+}
+
+type failingWriter struct{}
+
+var errWriteFailed = errors.New("disk full")
+
+func (failingWriter) Write([]byte) (int, error) { return 0, errWriteFailed }
+
+func TestWriteCSV_ReportsFlushFailure(t *testing.T) {
+	t.Parallel()
+
+	err := exporter.WriteCSV(failingWriter{}, nil, []resources.Column{{Header: "Name"}})
+	require.ErrorIs(t, err, errWriteFailed)
 }

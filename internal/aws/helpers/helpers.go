@@ -130,6 +130,10 @@ func StructToKeyValue(s any) []string {
 			continue
 		}
 
+		// An unset nested struct would otherwise be printed as "<nil>".
+		if field.Kind() == reflect.Pointer && field.IsNil() {
+			continue
+		}
 		fieldName := fieldType.Name
 		fieldValue := field.Interface()
 

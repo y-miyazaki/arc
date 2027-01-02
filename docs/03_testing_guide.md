@@ -22,6 +22,11 @@
 - `internal/aws/helpers`のユーティリティ関数をテスト
 - データ抽出とフォーマットに重要
 
+#### 3. HTMLビューアーのブラウザテスト
+
+- `internal/exporter/html_browser_test.go`が、生成した`index.html`をヘッドレスのChromiumで開き、検索、並べ替え、詳細パネルなどの操作を確認
+- `chromium`がない環境ではskipし、`CI`が設定されている環境では失敗にする
+
 ### なぜCollectメソッドをテストしないのか
 
 `Collect`メソッドは、全コレクターを網羅する単体テストは書いていません。理由:

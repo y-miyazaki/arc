@@ -110,6 +110,14 @@ go test ./internal/aws/resources/
 go test -run TestEC2Collector ./internal/aws/resources/
 ```
 
+### Browser Tests
+
+`internal/exporter/html_browser_test.go` opens the generated HTML in headless Chromium and checks search, sorting, and the detail panel. The tests need `chromium` in `PATH`. Without it they are skipped, except when `CI` is set, where they fail.
+
+```bash
+go test -run InBrowser -v ./internal/exporter/
+```
+
 ### Testing with Real AWS Resources
 
 ```bash

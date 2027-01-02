@@ -202,10 +202,9 @@ func (c *ElastiCacheCollector) Collect(ctx context.Context, region string) ([]Re
 		for i := range page.CacheClusters {
 			cc := &page.CacheClusters[i]
 			ccID := helpers.StringValue(cc.CacheClusterId)
-			ccRGID := helpers.StringValue(cc.ReplicationGroupId)
 
 			// Skip if already processed as part of a replication group or if it belongs to one
-			if processedClusters[ccID] || ccRGID != "" {
+			if processedClusters[ccID] || aws.ToString(cc.ReplicationGroupId) != "" {
 				continue
 			}
 

@@ -84,20 +84,21 @@ func (c *IAMUserGroupCollector) Collect(ctx context.Context, region string) ([]R
 			group := &page.Groups[i]
 
 			// Get group details including attached users
-			groupDetails, groupErr := c.client.GetGroup(ctx, &iam.GetGroupInput{
-				GroupName: group.GroupName,
-			})
-			if groupErr != nil {
-				return resources, fmt.Errorf("failed to get group details for %s: %w", *group.GroupName, groupErr)
-			}
-
 			// Collect attached users
 			var attachedUsers []string
-			for i := range groupDetails.Users {
-				attachedUsers = append(attachedUsers, *groupDetails.Users[i].UserName)
+			userInGroupPaginator := iam.NewGetGroupPaginator(c.client, &iam.GetGroupInput{
+				GroupName: group.GroupName,
+			})
+			for userInGroupPaginator.HasMorePages() {
+				groupPage, pageErr := userInGroupPaginator.NextPage(ctx)
+				if pageErr != nil {
+					return resources, fmt.Errorf("failed to get group details for %s: %w", *group.GroupName, pageErr)
+				}
+				for i := range groupPage.Users {
+					attachedUsers = append(attachedUsers, *groupPage.Users[i].UserName)
+				}
 			}
 
-			// Get attached policies for the group
 			policyPaginator := iam.NewListAttachedGroupPoliciesPaginator(c.client, &iam.ListAttachedGroupPoliciesInput{
 				GroupName: group.GroupName,
 			})

@@ -13,6 +13,8 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/sqs/types"
 )
 
+const sqsListPageSize = 1000
+
 // Sentinel errors for SQS operations.
 var (
 	ErrNoSQSClient = errors.New("no SQS client found for region")
@@ -53,7 +55,9 @@ func (c *SQSCollector) Collect(ctx context.Context, region string) ([]Resource, 
 	var resources []Resource
 
 	// List queues
-	paginator := sqs.NewListQueuesPaginator(svc, &sqs.ListQueuesInput{})
+	paginator := sqs.NewListQueuesPaginator(svc, &sqs.ListQueuesInput{
+		MaxResults: aws.Int32(sqsListPageSize), // SQS returns NextToken only when this is set
+	})
 	for paginator.HasMorePages() {
 		page, err := paginator.NextPage(ctx)
 		if err != nil {

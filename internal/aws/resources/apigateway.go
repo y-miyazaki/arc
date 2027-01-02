@@ -128,11 +128,17 @@ func (c *APIGatewayCollector) Collect(ctx context.Context, region string) ([]Res
 			}))
 
 			// Get Authorizers
-			auths, authErr := svcV1.GetAuthorizers(ctx, &apigateway.GetAuthorizersInput{
-				RestApiId: api.Id,
-			})
-			failures.add("GetAuthorizers", authErr)
-			if authErr == nil {
+			// GetAuthorizers returns 25 per call and has no SDK paginator.
+			var position *string
+			for {
+				auths, authErr := svcV1.GetAuthorizers(ctx, &apigateway.GetAuthorizersInput{
+					RestApiId: api.Id,
+					Position:  position,
+				})
+				failures.add("GetAuthorizers", authErr)
+				if authErr != nil {
+					break
+				}
 				for j := range auths.Items {
 					auth := &auths.Items[j]
 					var providerARNs []string
@@ -154,6 +160,10 @@ func (c *APIGatewayCollector) Collect(ctx context.Context, region string) ([]Res
 						},
 					}))
 				}
+				if auths.Position == nil {
+					break
+				}
+				position = auths.Position
 			}
 		}
 	}

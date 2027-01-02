@@ -172,6 +172,12 @@ func (c *BatchCollector) Collect(ctx context.Context, region string) ([]Resource
 
 		// JSON representation
 
+		// Multi-node and EKS job definitions have no container properties.
+		var jobRoleArn, executionRoleArn *string
+		if jd.ContainerProperties != nil {
+			jobRoleArn, executionRoleArn = jd.ContainerProperties.JobRoleArn, jd.ContainerProperties.ExecutionRoleArn
+		}
+
 		nameWithRev := fmt.Sprintf("%s:%d", aws.ToString(jd.JobDefinitionName), aws.ToInt32(jd.Revision))
 		resources = append(resources, NewResource(&ResourceInput{
 			Category:     categoryBatch,
@@ -181,8 +187,8 @@ func (c *BatchCollector) Collect(ctx context.Context, region string) ([]Resource
 			ARN:          jd.JobDefinitionArn,
 			RawData: map[string]any{
 				"Type":                  jd.Type,
-				"JobRoleArn":            jd.ContainerProperties.JobRoleArn,
-				"ExecutionRoleArn":      jd.ContainerProperties.ExecutionRoleArn,
+				"JobRoleArn":            jobRoleArn,
+				"ExecutionRoleArn":      executionRoleArn,
 				"Image":                 image,
 				"vCPU":                  vcpu,
 				"Memory":                memory,

@@ -1,32 +1,15 @@
 # Screenshots
 
-## html-viewer-overview.png
+The README uses these images:
 
-Screenshot requirements:
+| File                       | Content                                                                  |
+| -------------------------- | ------------------------------------------------------------------------ |
+| `html-viewer-overview.png` | A category with one row selected, and the detail panel (1440 x 760)      |
+| `html-viewer-search.png`   | A search with matches in several categories (1440 x 560)                 |
+| `html-viewer-dark.png`     | The Dark design with one row selected, and the detail panel (1440 x 560) |
 
-- Capture the HTML viewer with one category selected in the sidebar and its table shown
-- **Redact the AWS account ID and account name**, and resource names and ARNs in the table
-- Include the following visible elements:
-  - Search box, and sidebar with several categories and their counts
-  - Toolbar (design selector, Columns, Download all CSV, Download this CSV)
-  - Table with one row selected, and the detail panel
-- Recommended size: ~1200px width or more for good visibility
-- Format: PNG with reasonable compression
+Requirements:
 
-### How to capture:
-
-1. Start the application and generate HTML output:
-
-   ```bash
-   go run ./cmd/arc --html
-   ```
-
-2. Open `output/{account-id}/index.html` in a browser
-
-3. Select a category in the sidebar, and select a row
-
-4. Take a screenshot
-
-5. Edit the image to redact the values listed above
-
-6. Save as `html-viewer-overview.png` in this directory
+- **Use made-up data only.** Do not take a screenshot of a real AWS account, even with redacted values. Use the account ID `123456789012`.
+- Show the whole viewer, including the search box and the sidebar.
+- Save the images as PNG in this directory, and update the README when a file name changes.

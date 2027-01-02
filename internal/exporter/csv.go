@@ -13,7 +13,6 @@ import (
 // WriteCSV writes the collected resources to a CSV writer
 func WriteCSV(w io.Writer, res []resources.Resource, columns []resources.Column) error {
 	cw := csv.NewWriter(w)
-	defer cw.Flush()
 
 	// Write header
 	var headers []string
@@ -36,5 +35,9 @@ func WriteCSV(w io.Writer, res []resources.Resource, columns []resources.Column)
 		}
 	}
 
+	cw.Flush()
+	if err := cw.Error(); err != nil {
+		return fmt.Errorf("failed to flush: %w", err)
+	}
 	return nil
 }
