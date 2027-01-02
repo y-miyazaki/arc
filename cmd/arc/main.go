@@ -35,7 +35,7 @@ const (
 	DefaultDirPerm = 0o750
 	// DefaultExecutionTimeout is the default upper bound for a single arc run.
 	DefaultExecutionTimeout = 30 * time.Minute
-	// DefaultMaxConcurrency is the default maximum number of concurrent AWS API requests
+	// DefaultMaxConcurrency is the default maximum number of category/region collections run in parallel
 	DefaultMaxConcurrency = 5
 	// GlobalServiceRegion is the region used for global services (IAM, S3, CloudFront, etc.)
 	GlobalServiceRegion = "us-east-1"
@@ -129,7 +129,7 @@ func main() {
 			&cli.IntFlag{
 				Name:    "concurrency",
 				Aliases: []string{"C"},
-				Usage:   "Maximum number of concurrent AWS API requests",
+				Usage:   "Maximum number of category/region collections run in parallel",
 				Value:   DefaultMaxConcurrency,
 			},
 			&cli.DurationFlag{
@@ -214,7 +214,7 @@ func collectResources(ctx context.Context, l *logger.SlogLogger, collectors map[
 	// For each region and collector combination
 	var wg sync.WaitGroup
 	resultsChan := make(chan collectionResult, len(collectors)*len(regionsToCheck))
-	// Semaphore to limit concurrent requests
+	// Semaphore to limit concurrent category/region collections
 	concurrency := opts.MaxConcurrency
 	if concurrency <= 0 {
 		concurrency = DefaultMaxConcurrency
