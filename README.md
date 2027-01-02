@@ -31,10 +31,11 @@ The HTML viewer features:
 - 📊 **DataTables Integration** - Search, sort, and paginate the rows of the selected category
 - 💾 **Download Options** - Download the selected category CSV, or all CSV files as `resources.zip`
 - 🔒 **Column Locking** - Lock the first three columns for easier horizontal scrolling
+- 🕒 **Generation Time** - Shows when ARC generated the viewer, in UTC
 - 🎨 **Designs** - Switch between Default, Compact, and Dark
 - 📄 **Long Values** - Cells with seven or more lines are collapsed; click to expand
 
-The viewer loads DataTables and Papa Parse from public CDNs, so the browser needs access to `cdn.datatables.net` and `cdn.jsdelivr.net`.
+The viewer loads DataTables and Papa Parse from public CDNs, so the browser needs access to `cdn.datatables.net` and `cdn.jsdelivr.net`. Without access, the viewer shows an error instead of the table, and the CSV downloads still work.
 
 ## Table of Contents
 

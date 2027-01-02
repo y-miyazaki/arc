@@ -29,6 +29,8 @@
                 --table-border: #e1e4e8;
                 --cell-bg: #ffffff;
                 --btn-bg: #ffffff;
+                --link-color: #0969da;
+                --error-color: #990000;
             }
 
             html,
@@ -248,7 +250,7 @@
                 );
                 border: 1px solid var(--table-border);
                 padding: 0 8px 0 30px;
-                color: #0969da;
+                color: var(--link-color);
                 font-style: italic;
                 font-size: 11px;
             }
@@ -286,6 +288,14 @@
                 color: var(--muted-color);
                 margin-top: 10px;
                 line-height: 1.2;
+            }
+
+            .dt-attribution a {
+                color: var(--link-color);
+            }
+
+            .error-message {
+                color: var(--error-color);
             }
 
             /* Ensure FixedColumns wrapper stays behind the sidebar */
@@ -375,6 +385,8 @@
                 --panel-border: #123;
                 --table-border: #1f2d38;
                 --cell-bg: #071224;
+                --link-color: #58a6ff;
+                --error-color: #ff9b94;
             }
 
             /* dark theme: improve sidebar link contrast */
@@ -406,6 +418,7 @@
                     id="sideSearch"
                     class="search"
                     placeholder="search categories"
+                    aria-label="Search categories"
                 />
                 <ul
                     id="categoryList"
@@ -446,7 +459,7 @@
                         >Download csv</a
                     >
                     <div style="margin-left: auto" id="meta">
-                        Generated: <span id="generated"></span>
+                        Generated: @@GENERATED_AT@@
                     </div>
                 </div>
 
@@ -503,6 +516,8 @@
                 if (v === "default")
                     document.body.removeAttribute("data-theme");
                 else document.body.setAttribute("data-theme", v);
+                // DataTables styles its own controls for dark pages when html has this class.
+                document.documentElement.classList.toggle("dark", v === "dark");
             }
 
             async function loadManifest() {
@@ -570,8 +585,13 @@
                 const placeholder = document.getElementById("tablePlaceholder");
                 placeholder.style.display = "none";
                 container.style.display = "block";
-                container.innerHTML = "<div>Loading " + path + "...</div>";
+                container.textContent = "Loading " + path + "...";
                 try {
+                    if (!window.Papa || !window.jQuery?.fn?.DataTable) {
+                        throw new Error(
+                            "the table libraries could not be loaded. Allow access to cdn.datatables.net and cdn.jsdelivr.net, then reload this page. The CSV downloads still work",
+                        );
+                    }
                     const r = await fetch(path);
                     if (!r.ok) throw new Error("failed to fetch " + path);
                     const txt = await r.text();
@@ -698,10 +718,11 @@
                     // Store table reference for FixedColumns control
                     TwoPane.table = dt;
                 } catch (err) {
-                    container.innerHTML =
-                        '<div style="color:#900">Error: ' +
-                        String(err) +
-                        "</div>";
+                    const message = document.createElement("div");
+                    message.className = "error-message";
+                    message.setAttribute("role", "alert");
+                    message.textContent = String(err);
+                    container.replaceChildren(message);
                 }
             }
 
@@ -709,8 +730,6 @@
                 try {
                     const files = await loadManifest();
                     renderCategoryList(files);
-                    document.getElementById("generated").textContent =
-                        new Date().toUTCString();
 
                     // auto-select first category if available
                     const first = document.querySelector("#categoryList li");

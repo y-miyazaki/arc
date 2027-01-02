@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -101,6 +102,19 @@ func TestGenerateHTML(t *testing.T) {
 				html.EscapeString(`<script>alert(1)</script>(123456789012)`),
 			},
 		},
+		{
+			name:           "escapes quotes and keeps japanese in account display",
+			accountID:      "123456789012",
+			accountDisplay: `"開発" & 検証(123456789012)`,
+			outputFile:     "index.html",
+			categories:     []string{},
+			setup: func(t *testing.T, base, accountID string) {
+				t.Helper()
+				require.NoError(t, os.MkdirAll(filepath.Join(base, accountID), 0o755))
+			},
+			wantEntries: nil,
+			wantIndex:   []string{html.EscapeString(`"開発" & 検証(123456789012)`)},
+		},
 	}
 
 	for _, tt := range tests {
@@ -130,6 +144,7 @@ func TestGenerateHTML(t *testing.T) {
 			for _, fragment := range tt.wantIndex {
 				assert.Contains(t, string(ib), fragment)
 			}
+			assert.NotContains(t, string(ib), "@@")
 		})
 	}
 }
@@ -200,12 +215,23 @@ func TestGenerateIndexHTML_FallbackToAccountIDWhenDisplayEmpty(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 			indexPath := filepath.Join(t.TempDir(), "index.html")
-			require.NoError(t, generateIndexHTML(context.Background(), indexPath, tt.accountID, tt.accountDisplay, "all.csv"))
+			require.NoError(t, generateIndexHTML(context.Background(), indexPath, tt.accountID, tt.accountDisplay, "all.csv", time.Now()))
 			b, err := os.ReadFile(indexPath)
 			require.NoError(t, err)
 			assert.Contains(t, string(b), tt.wantContains)
 		})
 	}
+}
+
+func TestGenerateIndexHTML_ShowsGenerationTimeInUTC(t *testing.T) {
+	t.Parallel()
+
+	indexPath := filepath.Join(t.TempDir(), "index.html")
+	generatedAt := time.Date(2026, 3, 19, 8, 30, 0, 0, time.FixedZone("JST", 9*60*60))
+	require.NoError(t, generateIndexHTML(context.Background(), indexPath, "123456789012", "", "all.csv", generatedAt))
+	b, err := os.ReadFile(indexPath)
+	require.NoError(t, err)
+	require.Contains(t, string(b), "Generated: 2026-03-18 23:30:00 UTC")
 }
 
 // Walk permission failure needs a chmod'd directory; keep dedicated setup (TBL-05).

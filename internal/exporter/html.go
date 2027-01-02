@@ -13,10 +13,16 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
-// errFmtContextCanceled is the error format for a canceled context.
-const errFmtContextCanceled = "context canceled: %w"
+const (
+	// errFmtContextCanceled is the error format for a canceled context.
+	errFmtContextCanceled = "context canceled: %w"
+
+	// generatedAtLayout is the display format of the generation time, which is always in UTC.
+	generatedAtLayout = "2006-01-02 15:04:05 UTC"
+)
 
 //go:embed html_template.html
 var htmlTemplate string
@@ -54,7 +60,7 @@ func GenerateHTML(ctx context.Context, outputDir, accountID, accountDisplay, out
 
 	// Generate index.html
 	indexPath := filepath.Join(outputDir, accountID, "index.html")
-	if err := generateIndexHTML(ctx, indexPath, accountID, accountDisplay, outputFile); err != nil {
+	if err := generateIndexHTML(ctx, indexPath, accountID, accountDisplay, outputFile, time.Now()); err != nil {
 		return fmt.Errorf("failed to generate index.html: %w", err)
 	}
 
@@ -201,7 +207,7 @@ func createResourcesZip(ctx context.Context, zipPath, resourcesDir string) (err 
 }
 
 // generateIndexHTML creates index.html with embedded template.
-func generateIndexHTML(ctx context.Context, indexPath, accountID, accountDisplay, outputFile string) (err error) {
+func generateIndexHTML(ctx context.Context, indexPath, accountID, accountDisplay, outputFile string, generatedAt time.Time) (err error) {
 	if ctxErr := ctx.Err(); ctxErr != nil {
 		return fmt.Errorf(errFmtContextCanceled, ctxErr)
 	}
@@ -221,6 +227,7 @@ func generateIndexHTML(ctx context.Context, indexPath, accountID, accountDisplay
 	page = strings.ReplaceAll(page, "@@INDEX_DESCRIPTION@@", description)
 	page = strings.ReplaceAll(page, "@@OUTPUT_FILE@@", safeOutputFile)
 	page = strings.ReplaceAll(page, "@@ACCOUNT_ID@@", safeAccount)
+	page = strings.ReplaceAll(page, "@@GENERATED_AT@@", generatedAt.UTC().Format(generatedAtLayout))
 
 	// Write HTML file
 	var f *os.File
