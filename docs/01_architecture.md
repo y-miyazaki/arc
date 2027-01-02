@@ -50,6 +50,8 @@
 
 AWS SDK for Go v2 (`github.com/aws/aws-sdk-go-v2`) を使用
 
+SDK設定の読み込みは`github.com/y-miyazaki/go-common/pkg/utils/aws/awsconfig`の`Load`で行い、`--region`の先頭リージョンと`--profile`を渡す
+
 **プロファイル対応**: `--profile`フラグでAWSプロファイルを指定可能
 
 **SSOセッション管理**: AWS SSOを使用する場合、SSOセッションがアクティブであることを確認。エラー時は`aws sso login`でセッションを更新。アプリケーションはSTS GetCallerIdentityで認証検証を実施

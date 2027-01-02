@@ -259,7 +259,7 @@ func (c *ServiceNameCollector) Collect(ctx context.Context, region string) ([]Re
 .
 ├── cmd/arc/              # Main application entry point
 ├── internal/
-│   ├── aws/             # AWS client and resource collectors
+│   ├── aws/             # AWS helpers and resource collectors
 │   │   ├── resources/   # Service-specific collectors
 │   │   └── helpers/     # Helper functions
 │   └── exporter/        # Output formatters (CSV, HTML)
@@ -275,7 +275,7 @@ ARC uses [GoReleaser](https://goreleaser.com/) with GitHub Actions for automated
 
 #### Creating a New Release
 
-Run `bash scripts/go/release.sh` on an up-to-date `main` (`--dry-run` to preview, or pass `vX.Y.Z`). It raises the patch version written in the documents and Go sources, pushes the commit and starts the release workflow. The manual steps below do the same.
+Run `bash scripts/go/release.sh` on an up-to-date `main` (`--dry-run` to preview, or pass `vX.Y.Z`). It raises the patch version written in the documents and Go sources, pushes the commit and starts the release workflow. The manual steps below do the same. See [docs/release-guide.md](docs/release-guide.md#release-process) for what the script needs.
 
 1. **Prepare the release**
    - Ensure all changes are merged to `main` branch
