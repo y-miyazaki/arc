@@ -7,9 +7,9 @@ Screenshot requirements:
 - Capture the HTML viewer with one category selected in the sidebar and its table shown
 - **Redact the AWS account ID and account name**, and resource names and ARNs in the table
 - Include the following visible elements:
-  - Sidebar with the category search box and several categories
-  - Toolbar (design selector, Lock Columns, Reload, Download all csv, Download resource csv)
-  - Table with the page-length selector and pagination
+  - Search box, and sidebar with several categories and their counts
+  - Toolbar (design selector, Columns, Download all CSV, Download this CSV)
+  - Table with one row selected, and the detail panel
 - Recommended size: ~1200px width or more for good visibility
 - Format: PNG with reasonable compression
 
@@ -21,15 +21,9 @@ Screenshot requirements:
    go run ./cmd/arc --html
    ```
 
-2. Open the generated HTML in a browser:
+2. Open `output/{account-id}/index.html` in a browser
 
-   ```bash
-   cd output/{account-id}/
-   python3 -m http.server 8080
-   # Open http://localhost:8080/index.html
-   ```
-
-3. Select a category in the sidebar
+3. Select a category in the sidebar, and select a row
 
 4. Take a screenshot
 

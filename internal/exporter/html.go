@@ -5,6 +5,7 @@ import (
 	"archive/zip"
 	"context"
 	_ "embed"
+	"encoding/csv"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -40,14 +41,23 @@ type FileManifestEntry struct {
 	DisplayName string `json:"display_name"` //nolint:tagliatelle // matches JavaScript naming convention
 }
 
+// viewerCategory is the data of one category embedded in index.html. Rows hold the same values as the CSV file.
+type viewerCategory struct {
+	Name    string     `json:"name"`
+	Path    string     `json:"path"`
+	Columns []string   `json:"columns"`
+	Rows    [][]string `json:"rows"`
+}
+
 // GenerateHTML generates HTML index and manifest files for CSV outputs.
 func GenerateHTML(ctx context.Context, outputDir, accountID, accountDisplay, outputFile string, categories []string) error {
 	if err := ctx.Err(); err != nil {
 		return fmt.Errorf(errFmtContextCanceled, err)
 	}
 	// Generate files.json manifest
+	entries := listCategoryFiles(outputDir, accountID, categories)
 	manifestPath := filepath.Join(outputDir, accountID, "files.json")
-	if err := generateManifest(manifestPath, outputDir, accountID, categories); err != nil {
+	if err := generateManifest(manifestPath, entries); err != nil {
 		return fmt.Errorf("failed to generate manifest: %w", err)
 	}
 
@@ -59,8 +69,12 @@ func GenerateHTML(ctx context.Context, outputDir, accountID, accountDisplay, out
 	}
 
 	// Generate index.html
+	payload, err := buildViewerPayload(filepath.Join(outputDir, accountID), entries)
+	if err != nil {
+		return fmt.Errorf("failed to build viewer data: %w", err)
+	}
 	indexPath := filepath.Join(outputDir, accountID, "index.html")
-	if err := generateIndexHTML(ctx, indexPath, accountID, accountDisplay, outputFile, time.Now()); err != nil {
+	if err = generateIndexHTML(ctx, indexPath, accountID, accountDisplay, outputFile, payload, time.Now()); err != nil {
 		return fmt.Errorf("failed to generate index.html: %w", err)
 	}
 
@@ -77,24 +91,63 @@ func closeAndJoin(err error, c io.Closer, msg string) error {
 	return err
 }
 
-// generateManifest creates files.json with the list of CSV files
-func generateManifest(manifestPath, outputDir, accountID string, categories []string) (err error) {
+// listCategoryFiles returns the categories that have a CSV file, with paths relative to the account directory.
+func listCategoryFiles(outputDir, accountID string, categories []string) []FileManifestEntry {
 	var entries []FileManifestEntry
-
-	resourcesDir := filepath.Join(outputDir, accountID, "resources")
 	for _, category := range categories {
-		csvPath := filepath.Join(resourcesDir, category+".csv")
-		// Check if file exists
-		if _, statErr := os.Stat(csvPath); statErr == nil {
-			// Create relative path from output directory
-			relPath := filepath.Join("resources", category+".csv")
-			entries = append(entries, FileManifestEntry{
-				Path:        relPath,
-				DisplayName: category,
-			})
+		relPath := filepath.Join("resources", category+".csv")
+		if _, err := os.Stat(filepath.Join(outputDir, accountID, relPath)); err == nil {
+			entries = append(entries, FileManifestEntry{Path: relPath, DisplayName: category})
 		}
 	}
+	return entries
+}
 
+// buildViewerPayload reads the CSV files and returns the JSON embedded in index.html.
+// Embedding keeps the viewer working from file://, where browsers block fetch.
+func buildViewerPayload(accountDir string, entries []FileManifestEntry) (string, error) {
+	categories := make([]viewerCategory, 0, len(entries))
+	for i := range entries {
+		entry := &entries[i]
+		records, err := readCSV(filepath.Join(accountDir, entry.Path))
+		if err != nil {
+			return "", fmt.Errorf("failed to read %s: %w", entry.Path, err)
+		}
+		if len(records) == 0 {
+			continue
+		}
+		categories = append(categories, viewerCategory{
+			Name:    entry.DisplayName,
+			Path:    filepath.ToSlash(entry.Path),
+			Columns: records[0],
+			Rows:    records[1:],
+		})
+	}
+	// The encoder escapes <, > and &, so a value cannot close the script element.
+	var payload strings.Builder
+	if err := json.NewEncoder(&payload).Encode(categories); err != nil {
+		return "", fmt.Errorf("failed to encode viewer data: %w", err)
+	}
+	return payload.String(), nil
+}
+
+func readCSV(path string) (records [][]string, err error) {
+	f, err := os.Open(path) //nolint:gosec // G304: Path is controlled and sanitized
+	if err != nil {
+		return nil, fmt.Errorf("failed to open CSV file: %w", err)
+	}
+	defer func() {
+		err = closeAndJoin(err, f, "failed to close CSV file")
+	}()
+	records, err = csv.NewReader(f).ReadAll()
+	if err != nil {
+		return nil, fmt.Errorf("failed to parse CSV file: %w", err)
+	}
+	return records, nil
+}
+
+// generateManifest creates files.json with the list of CSV files
+func generateManifest(manifestPath string, entries []FileManifestEntry) (err error) {
 	// Write manifest file
 	var f *os.File
 	f, err = os.Create(manifestPath) //nolint:gosec // G304: Path is controlled and sanitized
@@ -207,7 +260,7 @@ func createResourcesZip(ctx context.Context, zipPath, resourcesDir string) (err 
 }
 
 // generateIndexHTML creates index.html with embedded template.
-func generateIndexHTML(ctx context.Context, indexPath, accountID, accountDisplay, outputFile string, generatedAt time.Time) (err error) {
+func generateIndexHTML(ctx context.Context, indexPath, accountID, accountDisplay, outputFile, payload string, generatedAt time.Time) (err error) {
 	if ctxErr := ctx.Err(); ctxErr != nil {
 		return fmt.Errorf(errFmtContextCanceled, ctxErr)
 	}
@@ -221,13 +274,15 @@ func generateIndexHTML(ctx context.Context, indexPath, accountID, accountDisplay
 	safeOutputFile := html.EscapeString(outputFile)
 	safeAccount := html.EscapeString(displayAccount)
 
-	// Substitute placeholders in template
-	page := htmlTemplate
-	page = strings.ReplaceAll(page, "@@INDEX_TITLE@@", title)
-	page = strings.ReplaceAll(page, "@@INDEX_DESCRIPTION@@", description)
-	page = strings.ReplaceAll(page, "@@OUTPUT_FILE@@", safeOutputFile)
-	page = strings.ReplaceAll(page, "@@ACCOUNT_ID@@", safeAccount)
-	page = strings.ReplaceAll(page, "@@GENERATED_AT@@", generatedAt.UTC().Format(generatedAtLayout))
+	// Substitute placeholders in one pass, so that a placeholder inside a value is not replaced.
+	page := strings.NewReplacer(
+		"@@INDEX_TITLE@@", title,
+		"@@INDEX_DESCRIPTION@@", description,
+		"@@OUTPUT_FILE@@", safeOutputFile,
+		"@@ACCOUNT_ID@@", safeAccount,
+		"@@GENERATED_AT@@", generatedAt.UTC().Format(generatedAtLayout),
+		"@@PAYLOAD@@", payload,
+	).Replace(htmlTemplate)
 
 	// Write HTML file
 	var f *os.File

@@ -109,7 +109,7 @@ Goの並行処理機能（goroutineとchannel）を活用し、異なるカテ�
 
 - **CSV**: `{outputDir}/{accountID}/resources/{category}.csv`に各カテゴリ別CSVファイルを出力
 - **all.csv**: 全カテゴリCSVをアルファベット順（A-Z）に結合し、各カテゴリ間に1行の空白行を挿入。`{outputDir}/{accountID}/resources/all.csv`に出力
-- **HTML**: `--html`フラグ指定時、埋め込みテンプレート(`internal/exporter/html_template.html`)のプレースホルダーを`html.EscapeString`済みの値に置換して`index.html`を生成し、あわせて`files.json`(ビューアが読むカテゴリ一覧)と`resources.zip`を出力
+- **HTML**: `--html`フラグ指定時、埋め込みテンプレート(`internal/exporter/html_template.html`)のプレースホルダーを置換して`index.html`を生成。表示名などは`html.EscapeString`済みの値、リソースのデータはCSVの内容をJSONにして埋め込むため、`file://`でもネットワークなしでも表示できる。あわせて`files.json`(カテゴリとCSVの一覧)と`resources.zip`を出力
 
 ### 出力フォーマット標準
 

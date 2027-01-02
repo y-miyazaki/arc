@@ -27,15 +27,17 @@ _Interactive HTML viewer showing AWS resources organized by service category_
 
 The HTML viewer features:
 
-- 📋 **Category Sidebar** - One entry per collected category; the search box filters the category names
-- 📊 **DataTables Integration** - Search, sort, and paginate the rows of the selected category
+- 🔍 **Search Across Categories** - One search box covers every value of every category. Several words narrow the result, and every word must match. The sidebar shows the number of matches per category
+- 📋 **Category Sidebar** - One entry per collected category, with its number of resources
+- 📊 **Comparable Rows** - Every row has one line, the header and the `Name` column stay in place, and a column header sorts the rows
+- 📄 **Detail Panel** - Select a row to read all its values in full next to the table
+- 🧩 **Columns** - Choose the columns to show. Columns without any value are hidden at first
 - 💾 **Download Options** - Download the selected category CSV, or all CSV files as `resources.zip`
-- 🔒 **Column Locking** - Lock the first three columns for easier horizontal scrolling
+- 🔗 **Shareable View** - The URL keeps the selected category and the search
 - 🕒 **Generation Time** - Shows when ARC generated the viewer, in UTC
 - 🎨 **Designs** - Switch between Default, Compact, and Dark
-- 📄 **Long Values** - Cells with seven or more lines are collapsed; click to expand
 
-The viewer loads DataTables and Papa Parse from public CDNs, so the browser needs access to `cdn.datatables.net` and `cdn.jsdelivr.net`. Without access, the viewer shows an error instead of the table, and the CSV downloads still work.
+`index.html` contains the data and loads nothing from the network, so it works when opened from disk, offline, and on a web server. The download buttons need `resources/` and `resources.zip` next to it.
 
 ## Table of Contents
 
@@ -119,30 +121,9 @@ arc --html
 ls -lh ./output/*/resources/
 ```
 
-### Serve the HTML locally (recommended)
+### Open the HTML Viewer
 
-The generated HTML viewer fetches CSV files over HTTP, so opening `index.html` with the `file://` protocol may fail due to browser restrictions. Start a simple local HTTP server in the `output` directory and open the viewer over `http://`.
-
-Python 3 (built-in):
-
-```bash
-# Serve the whole output directory on port 8000
-python3 -m http.server 8000 --directory ./output
-
-# Or serve a specific account folder (replace ACCOUNT_ID)
-python3 -m http.server 8000 --directory ./output/ACCOUNT_ID
-
-# Bind to localhost for safety
-python3 -m http.server 8000 --bind 127.0.0.1 --directory ./output
-
-# Then open in your browser:
-# http://127.0.0.1:8000/ACCOUNT_ID/index.html
-```
-
-Alternatives:
-
-- Node.js: `npx http-server ./output -p 8000`
-- Use your OS bundled web server if preferred. Serving via HTTP resolves fetch/CORS issues when loading CSVs from the HTML viewer.
+Open `./output/{account-id}/index.html` in a browser, or upload the account directory to a web server. Read [Sensitive Values in the Output](#sensitive-values-in-the-output) before you share it.
 
 ## Usage
 
@@ -249,7 +230,7 @@ An unknown category name is logged as a warning and skipped.
 output/
 └── {account-id}/
     ├── index.html          # Interactive HTML viewer (--html only)
-    ├── files.json          # Manifest for HTML viewer (--html only)
+    ├── files.json          # List of the category CSV files (--html only)
     ├── resources.zip       # all resources csv zip (--html only)
     └── resources/
         ├── all.csv         # Combined CSV of all resources
@@ -275,7 +256,7 @@ A category with no resources has no CSV file. ARC does not delete files left by 
 
 ### Sensitive Values in the Output
 
-The output holds configuration values as AWS returns them, without masking. For example, the `secretsmanager` category writes secret values to the `SecretString` column when the credentials allow `secretsmanager:GetSecretValue`, and the `lambda` and `ecs` categories include environment variables. Treat `all.csv`, the category CSV files, and `resources.zip` as confidential: limit who can read them, and review them before uploading them as CI artifacts or serving the viewer to others. The example IAM policy below does not allow `secretsmanager:GetSecretValue`.
+The output holds configuration values as AWS returns them, without masking. For example, the `secretsmanager` category writes secret values to the `SecretString` column when the credentials allow `secretsmanager:GetSecretValue`, and the `lambda` and `ecs` categories include environment variables. Treat `all.csv`, the category CSV files, `resources.zip`, and `index.html` (it contains the values of all categories) as confidential: limit who can read them, and review them before uploading them as CI artifacts or serving the viewer to others. The example IAM policy below does not allow `secretsmanager:GetSecretValue`.
 
 ### Partial Failures
 
@@ -287,7 +268,7 @@ Step Functions state machines encrypted with a customer managed KMS key also nee
 
 ### HTML Viewer
 
-With `--html`, ARC also writes the viewer. See [Interactive HTML Viewer](#interactive-html-viewer) for its features and [Serve the HTML locally](#serve-the-html-locally-recommended) for how to open it.
+With `--html`, ARC also writes the viewer. See [Interactive HTML Viewer](#interactive-html-viewer) for its features and [Open the HTML Viewer](#open-the-html-viewer) for how to open it.
 
 ## Configuration
 

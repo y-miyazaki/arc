@@ -8,813 +8,844 @@
             href="data:image/svg+xml;utf8,<svg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'><rect%20fill='%23ffffff'%20width='64'%20height='64'/><circle%20cx='32'%20cy='32'%20r='30'%20fill='%23FF9900'/><text%20x='32'%20y='42'%20font-family='Arial,Helvetica,sans-serif'%20font-size='36'%20font-weight='700'%20fill='%23ffffff'%20text-anchor='middle'>A</text></svg>"
         />
         <title>@@INDEX_TITLE@@</title>
-        <!-- DataTables (bundled with jQuery and FixedColumns) - use minified bundle -->
-        <link
-            href="https://cdn.datatables.net/v/dt/jq-3.7.0/dt-2.3.5/fc-5.0.5/datatables.min.css"
-            rel="stylesheet"
-            integrity="sha384-z5g7UelsNVivfOmTyEVMYwcn21IjJM7emyaFvT3ZWjrtqpBQaqjU7ta6Z9hxToSq"
-            crossorigin="anonymous"
-        />
         <style>
             :root {
-                --sidebar-width: 260px;
-                --max-width: 1400px;
-                /* Shared color tokens */
-                --bg-color: #f6f8fa;
-                --text-color: #24292f;
-                --muted-color: #57606a;
-                --primary-color: #0969da;
-                --panel-bg: #ffffff;
-                --panel-border: #cfd8e6;
-                --table-border: #e1e4e8;
-                --cell-bg: #ffffff;
-                --btn-bg: #ffffff;
-                --link-color: #0969da;
-                --error-color: #990000;
+                color-scheme: light;
+                --bg: #f6f8fa;
+                --panel: #ffffff;
+                --head: #f6f8fa;
+                --text: #1f2328;
+                --muted: #57606a;
+                --border: #d0d7de;
+                --line: #e4e8ec;
+                --hover: #f3f6f9;
+                --selected: #ddf0ff;
+                --accent: #0969da;
+                --on-accent: #ffffff;
+                --error: #b42318;
+                --row-pad: 7px;
+                --font-size: 13px;
             }
-
-            html,
-            body {
-                overflow-x: hidden;
+            [data-theme="compact"] {
+                --row-pad: 2px;
+                --font-size: 12px;
             }
-
+            [data-theme="dark"] {
+                color-scheme: dark;
+                --bg: #0d1117;
+                --panel: #151b23;
+                --head: #1c232d;
+                --text: #d8dee6;
+                --muted: #9aa5b1;
+                --border: #3a434e;
+                --line: #2a323c;
+                --hover: #1f2833;
+                --selected: #16385f;
+                --accent: #58a6ff;
+                --on-accent: #0d1117;
+                --error: #ff9b94;
+            }
+            * {
+                box-sizing: border-box;
+            }
             body {
                 margin: 0;
-                font-family:
-                    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial;
-                background: var(--bg-color);
-                color: var(--text-color);
+                height: 100vh;
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+                font:
+                    var(--font-size) / 1.45 system-ui,
+                    "Segoe UI",
+                    "Noto Sans JP",
+                    "Hiragino Sans",
+                    sans-serif;
+                color: var(--text);
+                background: var(--bg);
             }
-
-            /* Use CSS Grid so sidebar and content form two columns; prevents overlap */
-            /* Full-width two-pane: use screen width rather than centering to allow wider content */
-            .viewer.two-pane {
-                display: grid;
-                grid-template-columns: var(--sidebar-width) 1fr;
-                column-gap: 24px;
-                width: calc(100% - 24px);
-                max-width: none;
-                margin: 12px;
-                height: calc(100vh - 48px);
-                align-items: start;
-                overflow-x: hidden;
+            button,
+            input,
+            select {
+                font: inherit;
+                color: inherit;
             }
-
-            aside.sidebar {
-                width: var(--sidebar-width);
-                min-width: 220px;
-                background: var(--panel-bg);
-                border: 1px solid var(--panel-border);
-                border-radius: 0;
-                padding: 18px;
-                overflow: auto;
-                box-shadow: 0 6px 18px rgba(16, 24, 40, 0.06);
-                position: sticky;
-                top: 12px;
-                height: calc(100vh - 48px);
-                /* z-index: 20 */
+            a {
+                color: var(--accent);
             }
-
-            .sidebar h2 {
+            h1,
+            h2,
+            h3 {
+                margin: 0;
+                line-height: 1.3;
+                overflow-wrap: anywhere;
+            }
+            h1 {
+                font-size: 15px;
+            }
+            h2 {
                 font-size: 16px;
-                margin: 0 0 8px 0;
-                color: var(--text-color);
             }
-
-            .sidebar .search {
-                width: 100%;
-                box-sizing: border-box;
-                padding: 8px;
-                border-radius: 6px;
-                border: 1px solid #cbd5e1;
-            }
-
-            .category-list {
-                list-style: none;
-                padding: 6px 0;
-                margin: 8px 0 0 0;
-                border-top: 1px solid #eef3f8;
-            }
-
-            .category-list li {
-                display: block;
-                padding: 8px 10px;
-                margin: 4px 0;
-                border-radius: 6px;
-                cursor: pointer;
-                color: var(--text-color);
+            h3 {
                 font-size: 14px;
-                line-height: 1.2;
-                position: relative;
             }
-
-            .category-list li:hover {
-                background: #eef8ff;
-                color: var(--primary-color);
+            :focus-visible {
+                outline: 2px solid var(--accent);
+                outline-offset: 1px;
             }
-
-            .category-list li:focus {
-                outline: 2px solid rgba(3, 102, 214, 0.12);
-                outline-offset: 2px;
+            [hidden] {
+                display: none !important;
             }
-
-            .category-list li.active {
-                background: #eaf5ff;
+            .muted {
+                color: var(--muted);
+            }
+            .control {
+                display: inline-block;
+                padding: 5px 10px;
+                border: 1px solid var(--border);
+                border-radius: 6px;
+                background: var(--panel);
+                color: var(--text);
+                text-decoration: none;
+                white-space: nowrap;
+                cursor: pointer;
+            }
+            .control:hover {
+                background: var(--hover);
+            }
+            .topbar {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 8px 16px;
+                padding: 8px 16px;
+                border-bottom: 1px solid var(--border);
+                background: var(--panel);
+            }
+            .topbar input {
+                flex: 1 1 280px;
+                max-width: 560px;
+                padding: 6px 10px;
+                border: 1px solid var(--border);
+                border-radius: 6px;
+                background: var(--bg);
+            }
+            ::placeholder {
+                color: var(--muted);
+                opacity: 1;
+            }
+            .topbar .end {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 8px 12px;
+                margin-left: auto;
+            }
+            .layout {
+                flex: 1;
+                min-height: 0;
+                display: flex;
+            }
+            nav {
+                flex: 0 0 220px;
+                overflow: auto;
+                padding: 8px;
+                border-right: 1px solid var(--border);
+                background: var(--panel);
+            }
+            nav button {
+                display: flex;
+                justify-content: space-between;
+                gap: 8px;
+                width: 100%;
+                padding: 5px 8px;
+                border: 0;
+                border-radius: 6px;
+                background: none;
+                text-align: left;
+                overflow-wrap: anywhere;
+                cursor: pointer;
+            }
+            nav button:hover {
+                background: var(--hover);
+            }
+            nav button[aria-current="true"] {
+                background: var(--accent);
+                color: var(--on-accent);
                 font-weight: 600;
-                color: var(--primary-color);
-                box-shadow: inset 0 0 0 1px rgba(3, 102, 214, 0.06);
             }
-
-            .category-list li.active::before {
-                content: "";
-                position: absolute;
-                left: 0;
-                top: 6px;
-                bottom: 6px;
-                width: 3px;
-                background: var(--primary-color);
-                border-radius: 3px;
+            .count {
+                font-variant-numeric: tabular-nums;
+                color: var(--muted);
             }
-
-            main.content {
-                display: block;
-                padding: 0 20px;
+            [aria-current="true"] .count {
+                color: inherit;
+            }
+            main {
+                flex: 1;
                 min-width: 0;
+                display: flex;
+                flex-direction: column;
             }
-
             .toolbar {
                 display: flex;
-                gap: 8px;
+                flex-wrap: wrap;
                 align-items: center;
+                gap: 8px 12px;
+                padding: 8px 16px;
             }
-
-            .toolbar .btn {
-                background: var(--primary-color);
-                color: #fff;
-                border: none;
-                padding: 6px 10px;
+            .toolbar .end {
+                display: flex;
+                gap: 8px;
+                margin-left: auto;
+            }
+            details {
+                position: relative;
+            }
+            summary {
+                list-style: none;
+            }
+            summary::-webkit-details-marker {
+                display: none;
+            }
+            .menu {
+                position: absolute;
+                right: 0;
+                z-index: 5;
+                margin-top: 4px;
+                max-height: 60vh;
+                overflow: auto;
+                padding: 8px;
+                border: 1px solid var(--border);
                 border-radius: 6px;
+                background: var(--panel);
+                box-shadow: 0 6px 20px rgb(0 0 0 / 0.2);
+            }
+            .menu label {
+                display: flex;
+                gap: 8px;
+                padding: 3px 6px;
+                white-space: nowrap;
                 cursor: pointer;
             }
-
-            .toolbar .btn.secondary {
-                background: var(--btn-bg);
-                color: var(--primary-color);
-                border: 1px solid var(--panel-border);
-            }
-
-            .toolbar .select {
-                padding: 6px 8px;
-                border-radius: 6px;
-                border: 1px solid #cbd5e1;
-            }
-
-            #tableArea {
+            .table-area {
                 flex: 1;
-                background: var(--panel-bg);
-                border: 1px solid var(--panel-border);
-                border-radius: 6px;
-                padding: 12px;
-                overflow: visible;
-                min-width: 0;
+                min-height: 0;
+                overflow: auto;
+                border-top: 1px solid var(--border);
+                background: var(--panel);
             }
-
-            /* confine horizontal scrolling to the table container */
-            .table-container {
-                width: 100%;
-                max-width: 100%;
-                overflow-x: auto;
-                overflow-y: visible;
-                -webkit-overflow-scrolling: touch;
+            /* Separate borders: collapsed borders do not move with sticky cells. */
+            table {
+                border-collapse: separate;
+                border-spacing: 0;
             }
-
-            /* allow table to be wider than its container so horizontal scroll appears on the container only */
-            table.dataTable {
-                width: max-content !important;
-                min-width: 100%;
-                border-collapse: collapse;
-            }
-
-            table.dataTable th,
-            table.dataTable td {
-                border: 1px solid var(--table-border);
-            }
-
-            /* cell behavior copied from html_template: pre-wrap-like behavior and collapsible long content */
-            table.dataTable thead tr th {
+            th,
+            td {
+                max-width: 340px;
+                padding: var(--row-pad) 12px;
+                border-bottom: 1px solid var(--line);
+                background: var(--panel);
+                text-align: left;
                 white-space: nowrap;
                 overflow: hidden;
                 text-overflow: ellipsis;
             }
-
-            table.dataTable tbody td {
-                white-space: pre-wrap;
-                overflow-wrap: break-word;
-                min-width: 120px;
-                /* ensure minimum readable width */
-                max-width: 400px;
-                /* prevent overly wide cells */
-                position: relative;
+            th {
+                position: sticky;
+                top: 0;
+                z-index: 2;
+                padding: 0;
+                border-bottom-color: var(--border);
+                background: var(--head);
             }
-
-            table.dataTable tbody td.no-wrap {
-                overflow-wrap: normal;
-                word-break: normal;
-                white-space: pre;
-                max-width: none;
-                /* allow cells to expand when word wrap is disabled */
-            }
-
-            /* Collapsible cell styles */
-            .cell-content {
-                display: block;
-            }
-
-            .cell-content.collapsed {
-                max-height: 7.5em;
-                /* ~7 lines */
-                overflow: hidden;
+            th button {
+                width: 100%;
+                padding: 7px 12px;
+                border: 0;
+                background: none;
+                font-weight: 600;
+                text-align: left;
                 cursor: pointer;
             }
-
-            .cell-content.collapsed::after {
-                content: "... (click to expand)";
-                display: block;
-                position: absolute;
-                bottom: 0;
-                right: 0;
-                background: linear-gradient(
-                    to right,
-                    transparent,
-                    var(--cell-bg) 50%
-                );
-                border: 1px solid var(--table-border);
-                padding: 0 8px 0 30px;
-                color: var(--link-color);
-                font-style: italic;
-                font-size: 11px;
+            th button:focus-visible,
+            td button:focus-visible {
+                outline-offset: -2px;
             }
-
-            /* Resource title displayed above each table */
-            .resource-title {
+            .name {
+                position: sticky;
+                left: 0;
+                z-index: 1;
+                border-right: 1px solid var(--border);
+            }
+            th.name {
+                z-index: 3;
+            }
+            tbody tr {
+                cursor: pointer;
+            }
+            tbody tr:hover > td {
+                background: var(--hover);
+            }
+            tbody tr.selected > td {
+                background: var(--selected);
+            }
+            td button {
+                max-width: 100%;
+                padding: 0;
+                border: 0;
+                background: none;
                 font-weight: 600;
-                margin: 8px 0 6px;
-                color: var(--text-color);
-                font-size: 20px;
+                text-align: left;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                vertical-align: bottom;
+                cursor: pointer;
             }
-
-            /* subtle footer signature shown under the table */
-            .table-footer {
-                margin-top: 10px;
-                font-size: 12px;
-                color: var(--muted-color);
+            .message {
+                position: sticky;
+                left: 0;
+                width: fit-content;
+                max-width: 70ch;
+                padding: 16px;
+            }
+            .message .control {
+                margin-left: 8px;
+            }
+            .error {
+                color: var(--error);
+            }
+            aside {
+                flex: 0 0 min(440px, 40vw);
                 display: flex;
-                gap: 8px;
-                align-items: center;
+                flex-direction: column;
+                border-left: 1px solid var(--border);
+                background: var(--panel);
             }
-
-            .table-footer a {
-                color: var(--primary-color);
-                text-decoration: none;
+            .detail-head {
+                display: flex;
+                align-items: flex-start;
+                justify-content: space-between;
+                gap: 12px;
+                padding: 10px 16px;
+                border-bottom: 1px solid var(--border);
             }
-
-            .table-footer .author {
-                color: var(--muted-color);
+            .detail-body {
+                flex: 1;
+                min-height: 0;
+                overflow: auto;
+                padding: 4px 16px 16px;
             }
-
-            /* small DataTables attribution (visible) */
-            .dt-attribution {
+            dl {
+                margin: 0;
+            }
+            dt {
+                margin-top: 12px;
+                color: var(--muted);
+            }
+            dd {
+                margin: 2px 0 0;
+                max-height: 320px;
+                overflow: auto;
+                white-space: pre-wrap;
+                overflow-wrap: anywhere;
+            }
+            footer {
+                padding: 4px 16px;
+                border-top: 1px solid var(--border);
                 font-size: 11px;
-                color: var(--muted-color);
-                margin-top: 10px;
-                line-height: 1.2;
+                text-align: right;
             }
-
-            .dt-attribution a {
-                color: var(--link-color);
-            }
-
-            .error-message {
-                color: var(--error-color);
-            }
-
-            /* Ensure FixedColumns wrapper stays behind the sidebar */
-            /* .DTFC_LeftWrapper, .DTFC_LeftBodyWrapper, .DTFC_LeftHeadWrapper { z-index:5 } */
-            /* make FixedColumns borders visible and match other table borders */
-            .DTFC_LeftWrapper table.dataTable th,
-            .DTFC_LeftWrapper table.dataTable td,
-            .DTFC_LeftBodyWrapper table.dataTable td,
-            .DTFC_LeftHeadWrapper table.dataTable th {
-                border: 1px solid var(--table-border) !important;
-                background: var(--cell-bg) !important;
-            }
-
-            /* Per-row fixed cell classes used by FixedColumns - keep same background and stacking so they match table body */
-            table.dataTable tbody tr > .dtfc-fixed-left,
-            table.dataTable tbody tr > .dtfc-fixed-right {
-                /* z-index: 1; */
-                border: 1px solid var(--table-border) !important;
-                background: var(--cell-bg) !important;
-            }
-
-            /* Header/footer fixed cells should use header background and sit above body rows */
-            table.dataTable thead tr > .dtfc-fixed-left,
-            table.dataTable thead tr > .dtfc-fixed-right,
-            table.dataTable tfoot tr > .dtfc-fixed-left,
-            table.dataTable tfoot tr > .dtfc-fixed-right {
-                top: 0;
-                bottom: 0;
-                /* z-index: 3; */
-                border: 1px solid var(--table-border) !important;
-                background: var(--bg-color) !important;
-            }
-
-            /* Higher z-index for sidebar so it remains visible above fixed columns */
-            aside.sidebar {
-                z-index: 30;
-            }
-
-            /* Compact theme adjustments */
-            body[data-theme="compact"] {
-                --max-width: 1000px;
-                font-size: 13px;
-            }
-
-            body[data-theme="compact"] .toolbar .btn {
-                padding: 5px 8px;
-            }
-
-            body[data-theme="compact"] .category-list li {
-                padding: 8px 6px;
-                font-size: 12px;
-            }
-
-            /* responsive */
             @media (max-width: 900px) {
-                .viewer.two-pane {
-                    display: block;
-                    height: auto;
+                .layout {
+                    flex-direction: column;
                 }
-
-                aside.sidebar {
-                    width: 100%;
-                    max-height: 220px;
-                    position: static;
-                    height: auto;
-                    margin-bottom: 12px;
+                nav {
+                    flex: 0 0 auto;
+                    max-height: 24vh;
+                    border-right: 0;
+                    border-bottom: 1px solid var(--border);
                 }
-
-                main.content {
-                    margin-left: 0;
+                main {
+                    min-height: 0;
                 }
-            }
-
-            /* content inner max width not restricted for full-bleed layout */
-            .content-inner {
-                max-width: none;
-                margin: 0 auto;
-            }
-
-            /* theme variables */
-            /* Dark theme overrides: set the same tokens for consistent usage */
-            body[data-theme="dark"] {
-                --bg-color: #071224;
-                --text-color: #cbd5e1;
-                --muted-color: #cbd5e1;
-                --panel-bg: #071224;
-                --panel-border: #123;
-                --table-border: #1f2d38;
-                --cell-bg: #071224;
-                --link-color: #58a6ff;
-                --error-color: #ff9b94;
-            }
-
-            /* dark theme: improve sidebar link contrast */
-            body[data-theme="dark"] .category-list li {
-                color: var(--text-color);
-            }
-
-            body[data-theme="dark"] .category-list li.active {
-                background: #063150;
-                color: #e6f0ff;
-            }
-
-            body[data-theme="dark"] .category-list li:hover {
-                background: #062033;
-            }
-
-            body[data-theme="dark"] .category-list li.active {
-                background: #063150;
+                th,
+                td {
+                    max-width: 45vw;
+                }
+                aside {
+                    position: fixed;
+                    inset: 0;
+                    z-index: 10;
+                }
             }
         </style>
     </head>
-
-    <body data-theme="default">
-        <h1 style="display: none">@@INDEX_TITLE@@</h1>
-        <div class="viewer two-pane">
-            <aside class="sidebar" role="navigation" aria-label="Resources">
-                <h2>Resources - @@ACCOUNT_ID@@</h2>
-                <input
-                    id="sideSearch"
-                    class="search"
-                    placeholder="search categories"
-                    aria-label="Search categories"
-                />
-                <ul
-                    id="categoryList"
-                    class="category-list"
-                    role="listbox"
-                    aria-label="Category list"
-                ></ul>
-            </aside>
-
-            <main class="content">
-                <div class="toolbar">
-                    <select id="designSelect" class="select" title="Design">
-                        <option value="default">Default</option>
-                        <option value="compact">Compact</option>
-                        <option value="dark">Dark</option>
-                    </select>
-                    <button
-                        id="lockColumns"
-                        class="btn secondary"
-                        title="Toggle fixed columns"
-                    >
-                        Lock Columns
-                    </button>
-                    <button id="reload" class="btn">Reload</button>
-                    <a
-                        id="downloadAll"
-                        class="btn secondary"
-                        href="resources.zip"
-                        download
-                        >Download all csv</a
-                    >
-                    <a
-                        id="downloadCurrent"
-                        class="btn secondary"
-                        href="#"
-                        download
-                        style="display: none"
-                        >Download csv</a
-                    >
-                    <div style="margin-left: auto" id="meta">
-                        Generated: @@GENERATED_AT@@
-                    </div>
-                </div>
-
-                <div id="tableArea">
-                    <div id="tablePlaceholder">
-                        Select a resource on the left to load its table.
-                    </div>
-                    <div id="tableContainer" style="display: none"></div>
-                </div>
-
-                <!-- Copyright footer -->
-                <footer
-                    class="dt-attribution"
-                    style="margin-top: 20px; text-align: center"
+    <body>
+        <header class="topbar">
+            <h1>@@INDEX_TITLE@@</h1>
+            <input
+                id="search"
+                type="search"
+                placeholder="Search all resources, for example: prod ap-northeast-1"
+                aria-label="Search all resources"
+                autocomplete="off"
+                spellcheck="false"
+            />
+            <div class="end">
+                <span class="muted">Generated: @@GENERATED_AT@@</span>
+                <select id="design" class="control" aria-label="Design">
+                    <option value="">Default</option>
+                    <option value="compact">Compact</option>
+                    <option value="dark">Dark</option>
+                </select>
+                <a class="control" href="resources.zip" download
+                    >Download all CSV</a
                 >
-                    ARC designed and created by Yoshiaki Miyazaki.<br />
-                    © 2025
-                    <a
-                        href="https://github.com/y-miyazaki/arc/blob/main/LICENSE"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        >Apache License 2.0</a
-                    >.
-                    <a
-                        href="https://github.com/y-miyazaki/arc"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        >github.com/y-miyazaki/arc</a
-                    >
-                </footer>
+            </div>
+        </header>
+        <div class="layout">
+            <nav id="categories" aria-label="Categories"></nav>
+            <main>
+                <div class="toolbar">
+                    <h2 id="title"></h2>
+                    <span id="count" class="muted" role="status"></span>
+                    <div class="end" id="actions">
+                        <details id="columns">
+                            <summary
+                                id="columnsLabel"
+                                class="control"
+                            ></summary>
+                            <div id="columnList" class="menu"></div>
+                        </details>
+                        <a id="download" class="control" download
+                            >Download this CSV</a
+                        >
+                    </div>
+                </div>
+                <div id="tableArea" class="table-area"></div>
             </main>
+            <aside
+                id="detail"
+                aria-labelledby="detailTitle"
+                tabindex="-1"
+                hidden
+            >
+                <div class="detail-head">
+                    <h3 id="detailTitle"></h3>
+                    <button id="closeDetail" class="control" type="button">
+                        Close
+                    </button>
+                </div>
+                <div id="detailBody" class="detail-body"></div>
+            </aside>
         </div>
-
-        <script
-            src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"
-            integrity="sha384-D/t0ZMqQW31H3az8ktEiNb39wyKnS82iFY52QPACM+IjKW3jDUhyIgh2PApRqJZs"
-            crossorigin="anonymous"
-        ></script>
-        <!-- DataTables bundle includes jQuery, DataTables core and FixedColumns -->
-        <script
-            src="https://cdn.datatables.net/v/dt/jq-3.7.0/dt-2.3.5/fc-5.0.5/datatables.min.js"
-            integrity="sha384-g8XKc+5kND0Ef1VsOnwwytKZhM9s75E87l8/e34JfeZNsA4Revs37btWYklE6ahc"
-            crossorigin="anonymous"
-        ></script>
+        <footer class="muted">
+            ARC designed and created by Yoshiaki Miyazaki. © 2025
+            <a
+                href="https://github.com/y-miyazaki/arc/blob/main/LICENSE"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Apache License 2.0</a
+            >
+            <a
+                href="https://github.com/y-miyazaki/arc"
+                target="_blank"
+                rel="noopener noreferrer"
+                >github.com/y-miyazaki/arc</a
+            >
+        </footer>
+        <script id="payload" type="application/json">
+            @@PAYLOAD@@
+        </script>
         <script>
-            // Two-pane viewer: build category list and render selected CSV in right pane
-            const TwoPane = {
-                current: null,
-                table: null,
-                columnsLocked: false,
-            };
+            const $ = (id) => document.getElementById(id);
+            // Rows added to the table at a time. Large accounts have thousands of rows.
+            const PAGE_SIZE = 300;
+            const collator = new Intl.Collator(undefined, {
+                numeric: true,
+                sensitivity: "base",
+            });
+            let categories = [];
+            let current = null;
+            let terms = [];
+            let limit = PAGE_SIZE;
+            let selectedRow = null;
 
-            function setTheme(v) {
-                if (v === "default")
-                    document.body.removeAttribute("data-theme");
-                else document.body.setAttribute("data-theme", v);
-                // DataTables styles its own controls for dark pages when html has this class.
-                document.documentElement.classList.toggle("dark", v === "dark");
+            function element(tag, text, className) {
+                const el = document.createElement(tag);
+                if (text !== undefined) el.textContent = text;
+                if (className) el.className = className;
+                return el;
             }
 
-            async function loadManifest() {
-                const resp = await fetch("files.json");
-                if (!resp.ok) throw new Error("failed to load files.json");
-                return resp.json();
+            function hasValue(value) {
+                return value !== "" && value !== "N/A";
             }
 
-            function renderCategoryList(files) {
-                const list = document.getElementById("categoryList");
-                list.innerHTML = "";
-                files.forEach((f, idx) => {
-                    // Skip 'all.csv' from sidebar list
-                    const displayName = f.display_name || f.path;
-                    if (
-                        displayName.toLowerCase() === "all" ||
-                        f.path.toLowerCase().endsWith("all.csv")
-                    ) {
+            function prepare(category) {
+                // The sidebar already shows the category, so the table leaves that column out.
+                const shown = category.columns
+                    .map((name, index) => ({ name, index }))
+                    .filter((c) => c.name !== "Category");
+                shown.forEach((c) => {
+                    c.visible =
+                        c.name === "Name" ||
+                        category.rows.some((row) => hasValue(row[c.index]));
+                });
+                return {
+                    name: category.name,
+                    path: category.path,
+                    columns: shown,
+                    nameIndex: category.columns.indexOf("Name"),
+                    sort: null,
+                    rows: category.rows.map((cells) => ({
+                        cells,
+                        text: (
+                            category.name +
+                            "\n" +
+                            cells.join("\n")
+                        ).toLowerCase(),
+                    })),
+                };
+            }
+
+            function matches(category) {
+                return category.rows.filter((row) =>
+                    terms.every((term) => row.text.includes(term)),
+                );
+            }
+
+            function rowName(row) {
+                return row.cells[current.nameIndex] || "(no name)";
+            }
+
+            // The URL keeps the category and the search, so that a view can be shared.
+            function saveState() {
+                const state = new URLSearchParams();
+                if (current) state.set("category", current.name);
+                if ($("search").value) state.set("q", $("search").value);
+                history.replaceState(null, "", "#" + state);
+            }
+
+            function loadState() {
+                closeDetail();
+                const state = new URLSearchParams(location.hash.slice(1));
+                $("search").value = state.get("q") || "";
+                current =
+                    categories.find((c) => c.name === state.get("category")) ||
+                    categories[0] ||
+                    null;
+                search();
+            }
+
+            function search() {
+                terms = $("search")
+                    .value.toLowerCase()
+                    .split(/\s+/)
+                    .filter(Boolean);
+                limit = PAGE_SIZE;
+                renderCategories();
+                renderTable();
+                saveState();
+            }
+
+            function selectCategory(category) {
+                if (category !== current) {
+                    current = category;
+                    limit = PAGE_SIZE;
+                    closeDetail();
+                    $("columns").open = false;
+                    $("tableArea").scrollTo(0, 0);
+                }
+                renderCategories();
+                renderTable();
+                saveState();
+            }
+
+            function renderCategories() {
+                const nav = $("categories");
+                const focused = document.activeElement?.dataset?.category;
+                nav.replaceChildren();
+                categories.forEach((category) => {
+                    const count = matches(category).length;
+                    if (count === 0 && terms.length > 0 && category !== current)
                         return;
-                    }
-
-                    const li = document.createElement("li");
-                    li.setAttribute("role", "option");
-                    li.tabIndex = 0;
-                    li.textContent = displayName;
-                    li.dataset.path = f.path;
-                    li.addEventListener("click", () => selectCategory(li));
-                    li.addEventListener("keydown", (e) => {
-                        if (e.key === "Enter") {
-                            selectCategory(li);
-                        }
-                    });
-                    list.appendChild(li);
+                    const button = element("button");
+                    button.type = "button";
+                    button.dataset.category = category.name;
+                    button.append(
+                        element("span", category.name),
+                        element("span", count.toLocaleString("en-US"), "count"),
+                    );
+                    if (category === current)
+                        button.setAttribute("aria-current", "true");
+                    button.onclick = () => selectCategory(category);
+                    nav.append(button);
+                    if (category.name === focused) button.focus();
                 });
             }
 
-            function selectCategory(li) {
-                const list = document.querySelectorAll("#categoryList li");
-                list.forEach((n) => n.classList.remove("active"));
-                li.classList.add("active");
-                const path = li.dataset.path;
-                TwoPane.current = { li, path };
-
-                // Update download current button
-                const downloadBtn = document.getElementById("downloadCurrent");
-                if (downloadBtn && path) {
-                    const resourceName =
-                        li.textContent ||
-                        path
-                            .split("/")
-                            .pop()
-                            .replace(/\.csv$/, "");
-                    downloadBtn.href = path;
-                    downloadBtn.download = path.split("/").pop();
-                    downloadBtn.textContent = "Download resource csv";
-                    downloadBtn.style.display = "inline-block";
-                }
-
-                loadAndShowCSV(path);
+            function renderColumnMenu() {
+                const hidden = current.columns.filter((c) => !c.visible).length;
+                $("columnsLabel").textContent =
+                    hidden > 0 ? `Columns (${hidden} hidden)` : "Columns";
+                $("columnList").replaceChildren(
+                    ...current.columns
+                        .filter((c) => c.name !== "Name")
+                        .map((column) => {
+                            const label = element("label");
+                            const box = element("input");
+                            box.type = "checkbox";
+                            box.checked = column.visible;
+                            box.onchange = () => {
+                                column.visible = box.checked;
+                                const shown = $("columnList").scrollTop;
+                                const index = [
+                                    ...$("columnList").querySelectorAll(
+                                        "input",
+                                    ),
+                                ].indexOf(box);
+                                renderTable();
+                                $("columnList").scrollTop = shown;
+                                $("columnList")
+                                    .querySelectorAll("input")
+                                    [index].focus();
+                            };
+                            label.append(box, column.name);
+                            return label;
+                        }),
+                );
             }
 
-            async function loadAndShowCSV(path) {
-                const area = document.getElementById("tableArea");
-                const container = document.getElementById("tableContainer");
-                const placeholder = document.getElementById("tablePlaceholder");
-                placeholder.style.display = "none";
-                container.style.display = "block";
-                container.textContent = "Loading " + path + "...";
-                try {
-                    if (!window.Papa || !window.jQuery?.fn?.DataTable) {
-                        throw new Error(
-                            "the table libraries could not be loaded. Allow access to cdn.datatables.net and cdn.jsdelivr.net, then reload this page. The CSV downloads still work",
+            function sortBy(column) {
+                const sort = current.sort;
+                if (sort?.column !== column)
+                    current.sort = { column, descending: false };
+                else if (!sort.descending) sort.descending = true;
+                else current.sort = null;
+                renderTable();
+                $("tableArea")
+                    .querySelector(`[data-column="${column.index}"]`)
+                    .focus();
+            }
+
+            function renderHead(columns) {
+                const tr = element("tr");
+                columns.forEach((column) => {
+                    const th = element("th");
+                    th.scope = "col";
+                    if (column.name === "Name") th.className = "name";
+                    const button = element("button", column.name);
+                    button.type = "button";
+                    button.dataset.column = column.index;
+                    button.title = "Sort by " + column.name;
+                    button.onclick = () => sortBy(column);
+                    if (current.sort?.column === column) {
+                        const descending = current.sort.descending;
+                        button.textContent += descending ? " ▼" : " ▲";
+                        th.setAttribute(
+                            "aria-sort",
+                            descending ? "descending" : "ascending",
                         );
                     }
-                    const r = await fetch(path);
-                    if (!r.ok) throw new Error("failed to fetch " + path);
-                    const txt = await r.text();
-                    const parsed = Papa.parse(txt, {
-                        header: true,
-                        skipEmptyLines: true,
-                    });
-                    const rows = parsed.data || [];
-                    let fields =
-                        parsed.meta && parsed.meta.fields
-                            ? parsed.meta.fields
-                            : rows.length
-                              ? Object.keys(rows[0])
-                              : [];
-
-                    // If CSV has an initial 'Category' column, drop it so it's not rendered in the table
-                    if (
-                        fields &&
-                        fields.length > 0 &&
-                        typeof fields[0] === "string" &&
-                        fields[0].trim().toLowerCase() === "category"
-                    ) {
-                        fields = fields.slice(1);
-                    }
-                    container.innerHTML = "";
-                    const table = document.createElement("table");
-                    table.classList.add("dataTable");
-                    const thead = document.createElement("thead");
-                    const tr = document.createElement("tr");
-                    fields.forEach((h) => {
-                        const th = document.createElement("th");
-                        th.textContent = h;
-                        tr.appendChild(th);
-                    });
-                    thead.appendChild(tr);
-                    table.appendChild(thead);
-                    const tbody = document.createElement("tbody");
-                    rows.forEach((row) => {
-                        const tr = document.createElement("tr");
-                        fields.forEach((h) => {
-                            const td = document.createElement("td");
-                            const content = row[h] ?? "";
-                            // If content contains many lines, render collapsed pre-like block with click-to-expand
-                            const lineCount =
-                                content && typeof content === "string"
-                                    ? content.split("\n").length
-                                    : 0;
-                            if (lineCount >= 7) {
-                                const wrapper = document.createElement("div");
-                                wrapper.classList.add(
-                                    "cell-content",
-                                    "collapsed",
-                                );
-                                wrapper.textContent = content;
-                                wrapper.addEventListener("click", function (e) {
-                                    e.stopPropagation();
-                                    if (this.classList.contains("collapsed")) {
-                                        this.classList.remove("collapsed");
-                                        this.classList.add("expanded");
-                                    } else {
-                                        this.classList.remove("expanded");
-                                        this.classList.add("collapsed");
-                                    }
-                                });
-                                td.appendChild(wrapper);
-                            } else {
-                                td.textContent = content;
-                            }
-                            tr.appendChild(td);
-                        });
-                        tbody.appendChild(tr);
-                    });
-                    table.appendChild(tbody);
-                    // wrap table so horizontal scrolling stays inside right pane
-                    const wrapper = document.createElement("div");
-                    wrapper.classList.add("table-container");
-                    wrapper.appendChild(table);
-
-                    // Insert resource title above the table (use selected list label or fallback to filename)
-                    const titleText =
-                        TwoPane &&
-                        TwoPane.current &&
-                        TwoPane.current.li &&
-                        TwoPane.current.li.textContent
-                            ? TwoPane.current.li.textContent
-                            : path
-                              ? path
-                                    .split("/")
-                                    .pop()
-                                    .replace(/\.[^/.]+$/, "")
-                              : "";
-                    if (titleText) {
-                        const titleEl = document.createElement("div");
-                        titleEl.classList.add("resource-title");
-                        titleEl.textContent = titleText;
-                        container.appendChild(titleEl);
-                    }
-
-                    container.appendChild(wrapper);
-                    // init DataTable with dynamic FixedColumns support
-                    const dt = $(table).DataTable({
-                        // show paging/control both above and below the table
-                        // use DataTables v2+ `layout` option with feature names / arrays
-                        layout: {
-                            // put info + pagination on the top row
-                            top1Start: "search",
-                            top1End: "",
-                            topEnd: "paging",
-                            // put page-length selector and pagination at the bottom
-                            bottomEnd: "paging",
-                        },
-                        scrollX: true,
-                        pageLength: 50,
-                        lengthMenu: [10, 25, 50, 100],
-                        deferRender: true,
-                        processing: true,
-                        autoWidth: false,
-                        order: [], // Disable default sorting, keep CSV file order
-                        fixedColumns: {
-                            leftColumns: TwoPane.columnsLocked ? 3 : 0,
-                        },
-                    });
-
-                    // Store table reference for FixedColumns control
-                    TwoPane.table = dt;
-                } catch (err) {
-                    const message = document.createElement("div");
-                    message.className = "error-message";
-                    message.setAttribute("role", "alert");
-                    message.textContent = String(err);
-                    container.replaceChildren(message);
-                }
+                    th.append(button);
+                    tr.append(th);
+                });
+                const thead = element("thead");
+                thead.append(tr);
+                return thead;
             }
 
-            async function init() {
-                try {
-                    const files = await loadManifest();
-                    renderCategoryList(files);
-
-                    // auto-select first category if available
-                    const first = document.querySelector("#categoryList li");
-                    if (first) {
-                        // small timeout to ensure UI paints
-                        setTimeout(() => {
-                            try {
-                                selectCategory(first);
-                            } catch (e) {
-                                console.warn("auto-select failed", e);
-                            }
-                        }, 50);
+            function renderRow(row, columns) {
+                const tr = element("tr");
+                if (row === selectedRow) tr.className = "selected";
+                columns.forEach((column) => {
+                    const value = row.cells[column.index];
+                    const td = element("td");
+                    if (column.name === "Name") {
+                        td.className = "name";
+                        const button = element("button", rowName(row));
+                        button.type = "button";
+                        button.title = value;
+                        td.append(button);
+                    } else {
+                        // The detail panel shows the full value. Long policies would make the page heavy here.
+                        td.textContent = value.slice(0, 120);
                     }
-
-                    document
-                        .getElementById("sideSearch")
-                        .addEventListener("input", (e) => {
-                            const q = e.target.value.trim().toLowerCase();
-                            document
-                                .querySelectorAll("#categoryList li")
-                                .forEach((li) => {
-                                    const name = li.textContent.toLowerCase();
-                                    li.style.display =
-                                        !q || name.includes(q)
-                                            ? "block"
-                                            : "none";
-                                });
-                        });
-                    document
-                        .getElementById("designSelect")
-                        .addEventListener("change", () => {
-                            setTheme(
-                                document.getElementById("designSelect").value,
-                            );
-                        });
-
-                    // FixedColumns toggle button
-                    document
-                        .getElementById("lockColumns")
-                        .addEventListener("click", () => {
-                            TwoPane.columnsLocked = !TwoPane.columnsLocked;
-                            const btn = document.getElementById("lockColumns");
-
-                            if (TwoPane.columnsLocked) {
-                                btn.textContent = "Unlock Columns";
-                                btn.classList.remove("secondary");
-                            } else {
-                                btn.textContent = "Lock Columns";
-                                btn.classList.add("secondary");
-                            }
-
-                            // Apply to current table if exists
-                            if (TwoPane.table && TwoPane.table.fixedColumns) {
-                                TwoPane.table
-                                    .fixedColumns()
-                                    .left(TwoPane.columnsLocked ? 3 : 0);
-                            }
-                        });
-
-                    document
-                        .getElementById("reload")
-                        .addEventListener("click", async () => {
-                            const cur = TwoPane.current;
-                            try {
-                                const files = await loadManifest();
-                                renderCategoryList(files);
-                                if (cur && cur.path) {
-                                    // re-select by path
-                                    const node = Array.from(
-                                        document.querySelectorAll(
-                                            "#categoryList li",
-                                        ),
-                                    ).find((n) => n.dataset.path === cur.path);
-                                    if (node) selectCategory(node);
-                                }
-                            } catch (e) {
-                                alert("Reload failed: " + e);
-                            }
-                        });
-                } catch (e) {
-                    document.getElementById("tableArea").textContent =
-                        "Failed to initialize viewer: " + e;
-                }
+                    tr.append(td);
+                });
+                tr.onclick = () => {
+                    // Selecting text to copy must not open the panel.
+                    if (getSelection().isCollapsed) openDetail(row, tr);
+                };
+                return tr;
             }
-            window.addEventListener("load", init);
+
+            function renderTable() {
+                const area = $("tableArea");
+                $("actions").hidden = !current;
+                if (!current) {
+                    $("title").textContent = "No resources";
+                    area.replaceChildren(
+                        element(
+                            "p",
+                            "ARC found no resources. Check the region, the category, and the permissions, then run it again.",
+                            "message",
+                        ),
+                    );
+                    return;
+                }
+                const rows = matches(current);
+                const total = current.rows.length.toLocaleString("en-US");
+                $("title").textContent = current.name;
+                $("count").textContent =
+                    terms.length > 0
+                        ? `${rows.length.toLocaleString("en-US")} of ${total} resources match`
+                        : `${total} resources`;
+                $("download").href = current.path;
+                renderColumnMenu();
+                if (rows.length === 0) {
+                    area.replaceChildren(emptyMessage());
+                    return;
+                }
+                if (current.sort) {
+                    const { column, descending } = current.sort;
+                    rows.sort((a, b) => {
+                        const x = a.cells[column.index];
+                        const y = b.cells[column.index];
+                        // Empty values stay last in both directions.
+                        if (hasValue(x) !== hasValue(y))
+                            return hasValue(x) ? -1 : 1;
+                        return collator.compare(x, y) * (descending ? -1 : 1);
+                    });
+                }
+                const columns = current.columns.filter((c) => c.visible);
+                const table = element("table");
+                const tbody = element("tbody");
+                tbody.append(
+                    ...rows
+                        .slice(0, limit)
+                        .map((row) => renderRow(row, columns)),
+                );
+                table.append(renderHead(columns), tbody);
+                area.replaceChildren(table);
+                if (rows.length > limit) area.append(moreMessage(rows.length));
+            }
+
+            function moreMessage(count) {
+                const box = element(
+                    "div",
+                    `Showing ${limit} of ${count.toLocaleString("en-US")} resources.`,
+                    "message",
+                );
+                const button = element("button", "Show more", "control");
+                button.type = "button";
+                button.onclick = () => {
+                    const next = limit;
+                    limit += PAGE_SIZE;
+                    renderTable();
+                    $("tableArea")
+                        .querySelectorAll("tbody tr")
+                        [next].querySelector("button")
+                        ?.focus({ preventScroll: true });
+                };
+                box.append(button);
+                return box;
+            }
+
+            function emptyMessage() {
+                const box = element("div", undefined, "message");
+                if (terms.length === 0) {
+                    box.textContent = "This category has no resources.";
+                    return box;
+                }
+                const others = $("categories").children.length - 1;
+                box.textContent =
+                    `No resources in ${current.name} match the search.` +
+                    (others > 0
+                        ? " The list of categories shows where the matches are."
+                        : " No other category has a match.");
+                const button = element("button", "Clear search", "control");
+                button.type = "button";
+                button.onclick = () => {
+                    $("search").value = "";
+                    search();
+                    $("search").focus();
+                };
+                box.append(button);
+                return box;
+            }
+
+            function openDetail(row, tr) {
+                document
+                    .querySelector("tr.selected")
+                    ?.classList.remove("selected");
+                tr.classList.add("selected");
+                selectedRow = row;
+                $("detailTitle").textContent = rowName(row);
+                const list = element("dl");
+                const empty = [];
+                current.columns.forEach((column) => {
+                    const value = row.cells[column.index];
+                    if (!hasValue(value)) empty.push(column.name);
+                    else
+                        list.append(
+                            element("dt", column.name),
+                            element("dd", value),
+                        );
+                });
+                $("detailBody").replaceChildren(list);
+                if (empty.length > 0)
+                    $("detailBody").append(
+                        element("p", "No value: " + empty.join(", "), "muted"),
+                    );
+                $("detailBody").scrollTop = 0;
+                $("detail").hidden = false;
+                // The panel follows the whole table in the tab order, so move the focus there.
+                $("detail").focus();
+            }
+
+            function closeDetail() {
+                if ($("detail").hidden) return;
+                $("detail").hidden = true;
+                selectedRow = null;
+                const tr = document.querySelector("tr.selected");
+                tr?.classList.remove("selected");
+                tr?.querySelector("button")?.focus({ preventScroll: true });
+            }
+
+            function init() {
+                categories = JSON.parse($("payload").textContent).map(prepare);
+                $("search").oninput = search;
+                $("closeDetail").onclick = closeDetail;
+                $("design").onchange = () => {
+                    document.documentElement.dataset.theme = $("design").value;
+                };
+                document.addEventListener("keydown", (e) => {
+                    if (e.key !== "Escape") return;
+                    if ($("columns").open) $("columns").open = false;
+                    else closeDetail();
+                });
+                document.addEventListener("click", (e) => {
+                    // Redrawing the menu detaches the clicked checkbox, so look at the event path.
+                    if (!e.composedPath().includes($("columns")))
+                        $("columns").open = false;
+                });
+                addEventListener("hashchange", loadState);
+                loadState();
+            }
+
+            try {
+                init();
+            } catch (err) {
+                $("tableArea").replaceChildren(
+                    element(
+                        "p",
+                        `The resources could not be shown (${err}). Run ARC again to recreate this page, or open the CSV files in the resources directory.`,
+                        "message error",
+                    ),
+                );
+            }
         </script>
     </body>
 </html>
